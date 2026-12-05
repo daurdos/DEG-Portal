@@ -139,7 +139,9 @@ public static class CertificateEndpoints
                     var v = await eds.VerifyAsync(item.Cms!, c!.DataText, ctx.RequestAborted, purpose: "sign");
                     if (!v.Valid) error = v.Error ?? "Подпись не прошла проверку";
                     else if (v.Iin != me.Iin) error = "Подпись сделана чужим ключом — нужен ваш ключ ЭЦП";
-                    else if (req.Role == SignerRole.Director && v.Bin is null) error = "Директор подписывает ключом юридического лица (с БИН)";
+                    // Суперадмин может подписать за директора и личным ключом (решение владельца)
+                    else if (req.Role == SignerRole.Director && v.Bin is null && !me.IsAdmin)
+                        error = "Директор подписывает ключом юридического лица (с БИН)";
                     else if (req.Role == SignerRole.Director && !string.IsNullOrEmpty(orgBin) && v.Bin != orgBin)
                         error = "Ключ юрлица другой организации";
                     else

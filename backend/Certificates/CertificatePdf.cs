@@ -128,7 +128,7 @@ public static class CertificatePdf
                                     .Padding(7)
                                     .Column(box =>
                                     {
-                                        box.Item().Text(director ? l.SignedLegal : l.Signed).FontSize(8).FontColor(Violet);
+                                        box.Item().Text(director && sig.SignerBin is not null ? l.SignedLegal : l.Signed).FontSize(8).FontColor(Violet);
                                         box.Item().Text(sig.SignerName).FontSize(9).Bold();
                                         var who = director ? l.Director : l.Teacher;
                                         box.Item().Text($"{who} · {sig.SignedAt.ToOffset(TimeSpan.FromHours(5)):dd.MM.yyyy}").FontSize(8).FontColor(Muted);
