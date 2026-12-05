@@ -91,6 +91,7 @@ export type Signature = {
 export type Certificate = {
   id: string;
   number: string;
+  hasPrintedNumber: boolean;
   fullName: string;
   courseTitle: string;
   courseIndex: string | null;

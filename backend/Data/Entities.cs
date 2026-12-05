@@ -144,6 +144,10 @@ public class Certificate
     public string Language { get; set; } = "ru";
     public CertificateStatus Status { get; set; }
     public string DataText { get; set; } = "";
+    /// <summary>Номер напечатан на сертификате. false — старый сертификат без номера (номер внутренний, проверка по ФИО).</summary>
+    public bool HasPrintedNumber { get; set; } = true;
+    /// <summary>ФИО для поиска: строчные буквы, ё→е, одинарные пробелы.</summary>
+    public string? NameKey { get; set; }
     /// <summary>Дата выдачи для исторических сертификатов.</summary>
     public DateOnly? IssueDate { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

@@ -150,3 +150,8 @@ pre.code { background: var(--deg-tint); padding: 12px; border-radius: 8px; overf
 .verdict.ok { background: #e6f5ec; border: 1px solid var(--ok); color: #13603a; }
 .verdict.bad { background: #fbeaea; border: 1px solid var(--bad); color: #8e2a1f; }
 .verdict div { font-size: 14px; margin-top: 4px; }
+
+.formats { display: flex; flex-direction: column; gap: 4px; }
+.format-row { display: flex; gap: 10px; align-items: baseline; text-align: left; background: none; border: 0; padding: 2px 0; font: inherit; font-size: 13px; color: var(--text-muted); cursor: pointer; }
+.format-row code { color: #8a8790; background: #f1f0f5; min-width: 120px; }
+.format-row:hover code { color: var(--deg-violet); }

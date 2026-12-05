@@ -18,6 +18,10 @@ public static class CertificateService
         WriteIndented = false,
     };
 
+    /// <summary>ФИО для поиска: строчные, ё→е, одинарные пробелы.</summary>
+    public static string NameKey(string fullName) =>
+        System.Text.RegularExpressions.Regex.Replace(fullName.Trim().ToLowerInvariant().Replace('ё', 'е'), @"\s+", " ");
+
     /// <summary>Текст, который подписывают ЭЦП. Меняется, только пока нет ни одной подписи.</summary>
     public static string BuildDataText(Certificate c) => JsonSerializer.Serialize(new
     {
@@ -68,6 +72,7 @@ public static class CertificateService
                 Status = CertificateStatus.Draft,
             };
             cert.DataText = BuildDataText(cert);
+            cert.NameKey = NameKey(cert.FullName);
             db.Certificates.Add(cert);
             Audit.Add(db, ctx, actor, "certificate.prepared", "certificate", cert.Number, cert.FullName);
         }
@@ -87,6 +92,7 @@ public static class CertificateService
         foreach (var c in drafts.Where(c => c.Signatures.Count == 0))
         {
             c.FullName = fullName;
+            c.NameKey = NameKey(fullName);
             c.DataText = BuildDataText(c);
         }
     }

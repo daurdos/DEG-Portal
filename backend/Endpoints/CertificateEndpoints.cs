@@ -30,6 +30,7 @@ public static class CertificateEndpoints
     {
         c.Id,
         c.Number,
+        c.HasPrintedNumber,
         c.FullName,
         c.CourseTitle,
         c.CourseIndex,
@@ -179,11 +180,67 @@ public static class CertificateEndpoints
 
         // ================= Публичная проверка =================
 
+        // Какие бывают номера — подсказка на странице проверки (примеры по курсам)
+        app.MapGet("/api/verify/formats", async (AppDbContext db) =>
+        {
+            var list = await db.Certificates.AsNoTracking()
+                .Where(c => c.HasPrintedNumber && c.Status != CertificateStatus.Draft)
+                .Select(c => new { c.Number, c.CourseTitle, c.StartDate })
+                .ToListAsync();
+            var groups = list
+                .Select(c => new { c.Number, c.CourseTitle, c.StartDate, Prefix = PrefixOf(c.Number) })
+                .GroupBy(c => c.Prefix)
+                .Select(g => new
+                {
+                    prefix = g.Key,
+                    example = g.OrderBy(x => x.Number).First().Number,
+                    course = g.GroupBy(x => x.CourseTitle).OrderByDescending(x => x.Count()).First().Key,
+                    yearFrom = g.Min(x => x.StartDate)?.Year,
+                    yearTo = g.Max(x => x.StartDate)?.Year,
+                    count = g.Count(),
+                })
+                .OrderByDescending(x => x.yearTo)
+                .ToList();
+            var withoutNumber = await db.Certificates.AsNoTracking()
+                .Where(c => !c.HasPrintedNumber && c.Status != CertificateStatus.Draft)
+                .Select(c => c.StartDate).ToListAsync();
+            return Results.Ok(new
+            {
+                formats = groups,
+                withoutNumber = new
+                {
+                    count = withoutNumber.Count,
+                    yearFrom = withoutNumber.Min()?.Year,
+                    yearTo = withoutNumber.Max()?.Year,
+                },
+            });
+        });
+
+        // Старые сертификаты без номера — проверка по полному ФИО (точное совпадение)
+        app.MapGet("/api/verify/by-name", async (string? fullName, AppDbContext db) =>
+        {
+            var key = CertificateService.NameKey(fullName ?? "");
+            if (key.Split(' ').Length < 2) return AuthEndpoints.Bad("Введите фамилию и имя полностью, как в сертификате");
+            var list = await db.Certificates.AsNoTracking()
+                .Where(c => !c.HasPrintedNumber && c.Status != CertificateStatus.Draft && c.NameKey == key)
+                .OrderBy(c => c.StartDate).ToListAsync();
+            return Results.Ok(list.Select(c => new
+            {
+                status = c.Status.ToString(),
+                c.FullName,
+                c.CourseTitle,
+                c.Hours,
+                c.StartDate,
+                c.EndDate,
+                c.IssueDate,
+                c.RevokedAt,
+                c.RevokeReason,
+            }));
+        }).RequireRateLimiting("verify");
+
         app.MapGet("/api/verify/{number}", async (string number, AppDbContext db, EdsClient eds, HttpContext ctx) =>
         {
-            number = number.Trim().ToUpperInvariant();
-            var c = await db.Certificates.AsNoTracking().Include(x => x.Signatures)
-                .FirstOrDefaultAsync(x => x.Number.ToUpper() == number);
+            var c = await FindByNumberAsync(db, number);
             if (c is null || c.Status == CertificateStatus.Draft)
                 return Results.Json(new { error = "Сертификат с таким номером не найден" }, statusCode: 404);
 
@@ -207,6 +264,7 @@ public static class CertificateEndpoints
             return Results.Ok(new
             {
                 c.Number,
+                c.HasPrintedNumber,
                 status = c.Status.ToString(),
                 c.FullName,
                 c.CourseTitle,
@@ -348,8 +406,8 @@ public static class CertificateEndpoints
             {
                 var it = items[i];
                 var line = $"Строка {i + 1}";
-                if (string.IsNullOrWhiteSpace(it.Number)) errors.Add($"{line}: нет номера");
-                else if (!numbers.Add(it.Number.Trim())) errors.Add($"{line}: номер повторяется");
+                // Номер может отсутствовать (старые сертификаты) — тогда проверка только по ФИО
+                if (!string.IsNullOrWhiteSpace(it.Number) && !numbers.Add(it.Number.Trim())) errors.Add($"{line}: номер повторяется");
                 if (string.IsNullOrWhiteSpace(it.FullName)) errors.Add($"{line}: нет ФИО");
                 if (string.IsNullOrWhiteSpace(it.CourseTitle)) errors.Add($"{line}: нет названия курса");
                 if (it.Language is not null && it.Language is not ("kk" or "ru" or "en")) errors.Add($"{line}: язык должен быть kk, ru или en");
@@ -360,9 +418,12 @@ public static class CertificateEndpoints
 
             foreach (var it in items)
             {
+                var printed = !string.IsNullOrWhiteSpace(it.Number);
                 var c = new Certificate
                 {
-                    Number = it.Number!.Trim(),
+                    Number = printed ? it.Number!.Trim() : $"БН-{Guid.NewGuid().ToString("N")[..10].ToUpperInvariant()}",
+                    HasPrintedNumber = printed,
+                    NameKey = CertificateService.NameKey(it.FullName!),
                     FullName = it.FullName!.Trim(),
                     CourseTitle = it.CourseTitle!.Trim(),
                     Hours = it.Hours,
@@ -378,6 +439,40 @@ public static class CertificateEndpoints
             await db.SaveChangesAsync();
             return Results.Ok(new { imported = items.Count });
         });
+    }
+
+    /// <summary>«DTE-021» → «DTE»; «DEG-2027-0001-0017» → «DEG».</summary>
+    private static string PrefixOf(string number)
+    {
+        var i = number.IndexOf('-');
+        return i > 0 ? number[..i] : number;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ShortCode = new(@"^([A-ZА-Я]+)-?0*(\d+)$");
+
+    /// <summary>
+    /// Поиск по номеру без строгости: регистр, пробелы, дефис и ведущие нули не важны
+    /// (dte21, DTE-021, DTE 0021 — один и тот же номер).
+    /// </summary>
+    private static async Task<Certificate?> FindByNumberAsync(AppDbContext db, string raw)
+    {
+        var number = System.Text.RegularExpressions.Regex.Replace(raw.Trim().ToUpperInvariant(), @"\s+", "");
+        var exact = await db.Certificates.AsNoTracking().Include(x => x.Signatures)
+            .FirstOrDefaultAsync(x => x.Number.ToUpper() == number);
+        if (exact is not null) return exact;
+
+        var m = ShortCode.Match(number);
+        if (!m.Success) return null;
+        var prefix = m.Groups[1].Value + "-";
+        var value = long.Parse(m.Groups[2].Value);
+        var candidates = await db.Certificates.AsNoTracking().Include(x => x.Signatures)
+            .Where(x => x.HasPrintedNumber && x.Number.ToUpper().StartsWith(prefix)).ToListAsync();
+        var hits = candidates.Where(x =>
+        {
+            var mm = ShortCode.Match(x.Number.ToUpperInvariant());
+            return mm.Success && mm.Groups[1].Value + "-" == prefix && long.TryParse(mm.Groups[2].Value, out var v) && v == value;
+        }).ToList();
+        return hits.Count == 1 ? hits[0] : null;
     }
 
     private static async Task<bool> CanSign(AppDbContext db, User me, SignerRole role, Guid? courseId) => role switch

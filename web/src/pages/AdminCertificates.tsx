@@ -100,7 +100,7 @@ export default function AdminCertificates() {
           {rows.map(({ cert: c, waitingFor }) => (
             <tr key={c.id}>
               <td className="small nowrap">
-                <Link to={`/verify/${c.number}`}>{c.number}</Link>
+                {c.hasPrintedNumber ? <Link to={`/verify/${c.number}`}>{c.number}</Link> : <span className="muted">без номера</span>}
               </td>
               <td>
                 <b>{c.fullName}</b>
@@ -163,12 +163,13 @@ function HistoricalImport({ onDone }: { onDone: () => void }) {
     setDone(null);
     const lines = text
       .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+      .map((l) => l.replace(/^\uFEFF/, "").trim())
+      .filter(Boolean)
+      .filter((l) => !/^(номер|№)\s*[;\t]/i.test(l)); // строка заголовков
     const items = lines.map((l) => {
       const c = l.split(/\t|;/).map((x) => x.trim());
       return {
-        number: c[0],
+        number: c[0] || null,
         fullName: c[1],
         courseTitle: c[2],
         hours: Number(c[3]) || 0,
@@ -192,9 +193,19 @@ function HistoricalImport({ onDone }: { onDone: () => void }) {
     <div className="card form">
       <h2>Исторические сертификаты</h2>
       <p className="muted small">
-        Скопируйте строки из Excel и вставьте сюда. Колонки по порядку: <b>номер; ФИО; курс; часы; начало; окончание; дата
-        выдачи; язык (kk/ru/en)</b>. Даты — ДД.ММ.ГГГГ. Номер сохраняется как в старом реестре.
+        Скопируйте строки из Excel и вставьте сюда или загрузите CSV-файл. Колонки по порядку:{" "}
+        <b>номер; ФИО; курс; часы; начало; окончание; дата выдачи; язык (kk/ru/en)</b>, остальные колонки не учитываются.
+        Даты — ДД.ММ.ГГГГ. Номер сохраняется как в старом реестре. Если номера нет — оставьте пустым: такой сертификат
+        проверяют по ФИО.
       </p>
+      <input
+        type="file"
+        accept=".csv,.txt"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) setText(await f.text());
+        }}
+      />
       <textarea
         rows={6}
         value={text}
