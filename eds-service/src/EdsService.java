@@ -151,14 +151,16 @@ public class EdsService {
             return err("Сертификат ЭЦП ещё не действует");
         }
 
-        // 3. Назначение ключа: для входа — ключ аутентификации, для документов — ключ подписи
-        if ("auth".equals(purpose) && !X509Util.containsExtKeyUsage(cert, OID_CLIENT_AUTH))
-            return err("Для входа выберите ключ аутентификации (файл AUTH_…)");
-        if ("sign".equals(purpose)) {
-            boolean[] ku = cert.getKeyUsage();
-            boolean nonRepudiation = ku != null && ku.length > 1 && ku[1];
-            if (!nonRepudiation) return err("Для подписания выберите ключ подписи (файл RSA_… или GOST_…), а не AUTH_…");
-        }
+        // 3. Назначение ключа.
+        // Для входа подходит любой ключ человека (подписывается случайная одноразовая строка).
+        // Для документов не принимаем «чистый» ключ аутентификации: с clientAuth и без nonRepudiation.
+        boolean[] ku = cert.getKeyUsage();
+        boolean nonRepudiation = ku != null && ku.length > 1 && ku[1];
+        boolean clientAuth = X509Util.containsExtKeyUsage(cert, OID_CLIENT_AUTH);
+        System.out.println("eds verify: purpose=" + purpose + " nonRepudiation=" + nonRepudiation
+                + " clientAuth=" + clientAuth + " eku=" + safeEku(cert));
+        if ("sign".equals(purpose) && clientAuth && !nonRepudiation)
+            return err("Для подписания выберите ключ подписи (RSA_… или GOST_…), а не AUTH_…");
 
         // 4. Цепочка до корневого сертификата НУЦ
         X509Certificate issuer;
@@ -213,6 +215,10 @@ public class EdsService {
         String body = s.replaceAll("-----(BEGIN|END)[^-]*-----", "").replaceAll("\\s", "");
         if (body.indexOf('-') >= 0 || body.indexOf('_') >= 0) return Base64.getUrlDecoder().decode(body);
         return Base64.getDecoder().decode(body);
+    }
+
+    static String safeEku(X509Certificate c) {
+        try { return String.valueOf(c.getExtendedKeyUsage()); } catch (Exception e) { return "?"; }
     }
 
     static X509Certificate findIssuer(X509Certificate cert, List<X509Certificate> candidates) {

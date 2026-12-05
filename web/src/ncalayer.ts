@@ -2,7 +2,6 @@
 // Ключ не покидает компьютер: браузер передаёт NCALayer данные, получает обратно подпись CMS.
 
 const NCALAYER_URL = "wss://127.0.0.1:13579/";
-const OID_CLIENT_AUTH = "1.3.6.1.5.5.7.3.2";
 
 export class NcaLayerError extends Error {}
 
@@ -52,7 +51,7 @@ function call(request: object, timeoutMs = 180_000): Promise<Record<string, unkn
 }
 
 /** Новый модуль NCALayer (kz.gov.pki.knca.basics). */
-async function signBasics(base64: string, auth: boolean): Promise<string> {
+async function signBasics(base64: string): Promise<string> {
   const resp = await call({
     module: "kz.gov.pki.knca.basics",
     method: "sign",
@@ -61,7 +60,7 @@ async function signBasics(base64: string, auth: boolean): Promise<string> {
       format: "cms",
       data: base64,
       signingParams: { decode: true, encapsulate: true, digested: false },
-      signerParams: { extKeyUsageOids: auth ? [OID_CLIENT_AUTH] : [], chain: [] },
+      signerParams: { extKeyUsageOids: [], chain: [] },
       locale: "ru",
     },
   });
@@ -94,7 +93,7 @@ async function signCommonUtils(base64: string, auth: boolean): Promise<string> {
 export async function signText(text: string, auth: boolean): Promise<string> {
   const b64 = toBase64(text);
   try {
-    return await signBasics(b64, auth);
+    return await signBasics(b64);
   } catch (e) {
     if (e instanceof NcaLayerError && e.message.startsWith("BASICS_FAILED")) return signCommonUtils(b64, auth);
     throw e;
