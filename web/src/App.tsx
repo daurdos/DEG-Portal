@@ -10,6 +10,10 @@ import AdminUsers from "./pages/AdminUsers";
 import AdminAudit from "./pages/AdminAudit";
 import Status from "./pages/Status";
 import Consent from "./pages/Consent";
+import Courses from "./pages/Courses";
+import CourseDetails from "./pages/CourseDetails";
+import { TeachCourse, TeachList } from "./pages/Teach";
+import { AdminCourseEdit, AdminCourseList } from "./pages/AdminCourses";
 
 export default function App() {
   return (
@@ -29,6 +33,7 @@ function Shell() {
   }, [me, path]);
 
   const isAdmin = !!me?.isAdmin && me.viaEds;
+  const isTeacher = !!me?.viaEds && me.teacherStatus === "Approved";
 
   return (
     <div className="page">
@@ -38,8 +43,11 @@ function Shell() {
           <span className="logo-sub">Digital experts group</span>
         </Link>
         <nav className="nav">
+          <Link to="/courses">Курсы</Link>
+          {isTeacher && <Link to="/teach">Преподаю</Link>}
           {isAdmin && (
             <>
+              <Link to="/admin/courses">Курсы (админ)</Link>
               <Link to="/admin/users">Пользователи</Link>
               <Link to="/admin/audit">Журнал</Link>
             </>
@@ -82,7 +90,23 @@ function Shell() {
 }
 
 function Route({ path }: { path: string }) {
+  const m = (re: RegExp) => path.match(re)?.[1] ?? null;
+  const courseId = m(/^\/courses\/([0-9a-f-]{36})$/);
+  if (courseId) return <CourseDetails id={courseId} />;
+  const teachId = m(/^\/teach\/([0-9a-f-]{36})$/);
+  if (teachId) return <TeachCourse id={teachId} />;
+  const adminCourseId = m(/^\/admin\/courses\/([0-9a-f-]{36})$/);
+  if (adminCourseId) return <AdminCourseEdit key={adminCourseId} id={adminCourseId} />;
+
   switch (path) {
+    case "/courses":
+      return <Courses />;
+    case "/teach":
+      return <TeachList />;
+    case "/admin/courses":
+      return <AdminCourseList />;
+    case "/admin/courses/new":
+      return <AdminCourseEdit key="new" id={null} />;
     case "/":
       return <Home />;
     case "/login":

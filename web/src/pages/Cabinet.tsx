@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Me } from "../api";
+import { fmtDates, statusClass, statusRu, type EnrollmentStatus } from "../format";
 import { useAuth } from "../auth";
 import { Link } from "../router";
 
@@ -97,7 +98,17 @@ export default function Cabinet() {
         </div>
       )}
 
-      <div className="card muted">Мои курсы и сертификаты появятся здесь на следующих этапах.</div>
+      {me.viaEds && me.teacherStatus === "Approved" && (
+        <p>
+          <Link to="/teach" className="btn btn-secondary">
+            Курсы, которые я веду
+          </Link>
+        </p>
+      )}
+
+      <MyCourses />
+
+      <div className="card muted">Сертификаты появятся здесь на следующем этапе.</div>
     </section>
   );
 }
@@ -143,5 +154,46 @@ function EditName() {
         </button>
       </div>
     </form>
+  );
+}
+
+type MyEnrollment = {
+  id: string;
+  status: EnrollmentStatus;
+  isPaid: boolean;
+  course: { id: string; index: string; title: string; startDate: string | null; endDate: string | null; hours: number };
+};
+
+function MyCourses() {
+  const [rows, setRows] = useState<MyEnrollment[] | null>(null);
+
+  useEffect(() => {
+    api<MyEnrollment[]>("/api/me/enrollments")
+      .then(setRows)
+      .catch(() => setRows([]));
+  }, []);
+
+  return (
+    <div className="card">
+      <h2>Мои курсы</h2>
+      {rows?.length === 0 && (
+        <p className="muted">
+          Вы ещё не записаны ни на один курс. <Link to="/courses">Посмотреть курсы</Link>
+        </p>
+      )}
+      {rows?.map((r) => (
+        <div key={r.id} className="list-row">
+          <div>
+            <Link to={`/courses/${r.course.id}`}>
+              <b>{r.course.title}</b>
+            </Link>
+            <div className="muted small">
+              {r.course.index} · {fmtDates(r.course.startDate, r.course.endDate)} · {r.course.hours} ч
+            </div>
+          </div>
+          <span className={statusClass[r.status]}>{statusRu[r.status]}</span>
+        </div>
+      ))}
+    </div>
   );
 }

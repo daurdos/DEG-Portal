@@ -91,5 +91,6 @@ app.MapGet("/api/health", async (AppDbContext db, IHttpClientFactory http, Cance
 app.MapAuth();
 app.MapMe();
 app.MapAdmin();
+app.MapCourses();
 
 app.Run();

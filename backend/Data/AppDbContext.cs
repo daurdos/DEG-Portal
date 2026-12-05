@@ -12,6 +12,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<AuthChallenge> AuthChallenges => Set<AuthChallenge>();
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseTeacher> CourseTeachers => Set<CourseTeacher>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -32,6 +35,29 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.ToTable("AuditLog");
             e.Property(x => x.Id).UseIdentityAlwaysColumn();
+        });
+
+        b.Entity<Course>(e =>
+        {
+            e.ToTable("Courses");
+            e.HasIndex(x => x.Index).IsUnique();
+            e.Property(x => x.Price).HasPrecision(12, 2);
+        });
+
+        b.Entity<CourseTeacher>(e =>
+        {
+            e.ToTable("CourseTeachers");
+            e.HasKey(x => new { x.CourseId, x.UserId });
+            e.HasOne(x => x.Course).WithMany(c => c.Teachers).HasForeignKey(x => x.CourseId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);
+        });
+
+        b.Entity<Enrollment>(e =>
+        {
+            e.ToTable("Enrollments");
+            e.HasIndex(x => new { x.CourseId, x.UserId }).IsUnique();
+            e.HasOne(x => x.Course).WithMany(c => c.Enrollments).HasForeignKey(x => x.CourseId);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);
         });
     }
 }

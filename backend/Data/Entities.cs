@@ -59,3 +59,58 @@ public class AuditEntry
     public string? Details { get; set; }
     public string? Ip { get; set; }
 }
+
+/// <summary>Курс. Индекс DEG-ГГГГ-NNNN ставится автоматически при создании.</summary>
+public class Course
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Index { get; set; }
+    public required string Title { get; set; }
+    /// <summary>Язык курса (и сертификата): kk, ru, en.</summary>
+    public string Language { get; set; } = "ru";
+    public int Hours { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public decimal? Price { get; set; }
+    public string Description { get; set; } = "";
+    public string Syllabus { get; set; } = "";
+    public string Plan { get; set; } = "";
+    public string Schedule { get; set; } = "";
+    public bool IsPublished { get; set; }
+    public bool EnrollmentOpen { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    public List<CourseTeacher> Teachers { get; set; } = [];
+    public List<Enrollment> Enrollments { get; set; } = [];
+}
+
+public class CourseTeacher
+{
+    public Guid CourseId { get; set; }
+    public Course? Course { get; set; }
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+}
+
+public enum EnrollmentStatus
+{
+    Applied = 0,      // записался, ждёт зачисления
+    Enrolled = 1,     // зачислен
+    Completed = 2,    // завершил
+    NotCompleted = 3, // не завершил
+    Rejected = 4,     // отклонён
+}
+
+/// <summary>Запись слушателя на курс.</summary>
+public class Enrollment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CourseId { get; set; }
+    public Course? Course { get; set; }
+    public Guid UserId { get; set; }
+    public User? User { get; set; }
+    public EnrollmentStatus Status { get; set; } = EnrollmentStatus.Applied;
+    public bool IsPaid { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset StatusChangedAt { get; set; } = DateTimeOffset.UtcNow;
+}
