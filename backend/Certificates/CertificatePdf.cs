@@ -70,77 +70,80 @@ public static class CertificatePdf
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(t => t.FontFamily(Sans).FontSize(11).FontColor(Text));
 
-                page.Content().Row(row =>
+                // Фирменные полосы слева — на всю высоту страницы
+                page.Background().Row(bars =>
                 {
-                    row.ConstantItem(14).Background(Violet);
-                    row.ConstantItem(5).Background(Tint);
-                    row.RelativeItem().PaddingVertical(34).PaddingHorizontal(46).Column(col =>
+                    bars.ConstantItem(14).ExtendVertical().Background(Violet);
+                    bars.ConstantItem(5).ExtendVertical().Background(Tint);
+                    bars.RelativeItem();
+                });
+
+                // Шапка: логотип и номер
+                page.Header().PaddingTop(30).PaddingLeft(64).PaddingRight(46).Row(head =>
+                {
+                    head.RelativeItem().Column(logo =>
                     {
-                        // Шапка: логотип и номер
-                        col.Item().Row(head =>
-                        {
-                            head.RelativeItem().Column(logo =>
-                            {
-                                logo.Item().Text("DEG").FontFamily(Serif).FontSize(30).FontColor(Violet);
-                                logo.Item().Text("Digital experts group").FontSize(9).FontColor(Violet);
-                            });
-                            head.RelativeItem().AlignRight().Column(num =>
-                            {
-                                num.Item().AlignRight().Text($"№ {c.Number}").FontSize(10).FontColor(Muted);
-                                num.Item().AlignRight().Text($"{l.IssueDate}: {issued}").FontSize(10).FontColor(Muted);
-                            });
-                        });
-
-                        // Основной текст
-                        col.Item().PaddingTop(26).AlignCenter().Text(l.Title).FontFamily(Serif).FontSize(34).FontColor(Violet);
-                        col.Item().PaddingTop(8).AlignCenter().Text(l.Certifies).FontSize(12).FontColor(Muted);
-                        col.Item().PaddingTop(10).AlignCenter().Text(c.FullName).FontFamily(Serif).FontSize(26);
-                        col.Item().PaddingTop(6).AlignCenter().Width(300).LineHorizontal(2).LineColor(Violet);
-                        col.Item().PaddingTop(12).AlignCenter().Text(l.Completed).FontSize(12).FontColor(Muted);
-                        col.Item().PaddingTop(8).AlignCenter().Background(Tint).PaddingVertical(6).PaddingHorizontal(16)
-                            .Text($"«{c.CourseTitle}»").FontSize(16).Bold().FontColor(Violet);
-                        col.Item().PaddingTop(10).AlignCenter().Text(text =>
-                        {
-                            text.Span(string.Format(l.HoursFmt, c.Hours)).FontSize(12).FontColor(Muted);
-                            if (dates is not null) text.Span($" · {dates}").FontSize(12).FontColor(Muted);
-                        });
-
-                        col.Item().Extend();
-
-                        // Подписи ЭЦП и QR
-                        col.Item().Row(bottom =>
-                        {
-                            bottom.Spacing(12);
-                            bottom.RelativeItem().Row(sigs =>
-                            {
-                                sigs.Spacing(8);
-                                foreach (var sig in ordered)
-                                {
-                                    var director = sig.Role == SignerRole.Director;
-                                    sigs.RelativeItem()
-                                        .Background(director ? Tint : Colors.White)
-                                        .Border(1).BorderColor(director ? Violet : Border)
-                                        .Padding(7)
-                                        .Column(box =>
-                                        {
-                                            box.Item().Text(director ? l.SignedLegal : l.Signed).FontSize(8).FontColor(Violet);
-                                            box.Item().Text(sig.SignerName).FontSize(9).Bold();
-                                            var who = director ? l.Director : l.Teacher;
-                                            box.Item().Text($"{who} · {sig.SignedAt.ToOffset(TimeSpan.FromHours(5)):dd.MM.yyyy}").FontSize(8).FontColor(Muted);
-                                            if (director && sig.SignerBin is not null)
-                                                box.Item().Text($"БИН {sig.SignerBin}").FontSize(8).FontColor(Muted);
-                                        });
-                                }
-                            });
-                            bottom.ConstantItem(82).Column(q =>
-                            {
-                                q.Item().Width(82).Image(qr);
-                                q.Item().AlignCenter().Text(l.Verify).FontSize(7).FontColor(Muted);
-                            });
-                        });
-
-                        col.Item().PaddingTop(8).AlignCenter().Text(url).FontSize(8).FontColor(Muted);
+                        logo.Item().Text("DEG").FontFamily(Serif).FontSize(30).FontColor(Violet);
+                        logo.Item().Text("Digital experts group").FontSize(9).FontColor(Violet);
                     });
+                    head.RelativeItem().AlignRight().Column(num =>
+                    {
+                        num.Item().AlignRight().Text($"№ {c.Number}").FontSize(10).FontColor(Muted);
+                        num.Item().AlignRight().Text($"{l.IssueDate}: {issued}").FontSize(10).FontColor(Muted);
+                    });
+                });
+
+                // Основной текст
+                page.Content().PaddingLeft(64).PaddingRight(46).AlignMiddle().Column(col =>
+                {
+                    col.Item().AlignCenter().Text(l.Title).FontFamily(Serif).FontSize(34).FontColor(Violet);
+                    col.Item().PaddingTop(6).AlignCenter().Text(l.Certifies).FontSize(12).FontColor(Muted);
+                    col.Item().PaddingTop(8).AlignCenter().Text(c.FullName).FontFamily(Serif).FontSize(26);
+                    col.Item().PaddingTop(4).AlignCenter().Width(300).LineHorizontal(2).LineColor(Violet);
+                    col.Item().PaddingTop(10).AlignCenter().Text(l.Completed).FontSize(12).FontColor(Muted);
+                    col.Item().PaddingTop(6).AlignCenter().Background(Tint).PaddingVertical(6).PaddingHorizontal(16)
+                        .Text($"«{c.CourseTitle}»").FontSize(16).Bold().FontColor(Violet);
+                    col.Item().PaddingTop(8).AlignCenter().Text(text =>
+                    {
+                        text.Span(string.Format(l.HoursFmt, c.Hours)).FontSize(12).FontColor(Muted);
+                        if (dates is not null) text.Span($" · {dates}").FontSize(12).FontColor(Muted);
+                    });
+                });
+
+                // Подписи ЭЦП и QR — внизу страницы
+                page.Footer().PaddingLeft(64).PaddingRight(46).PaddingBottom(24).Column(foot =>
+                {
+                    foot.Item().Row(bottom =>
+                    {
+                        bottom.Spacing(12);
+                        bottom.RelativeItem().AlignBottom().Row(sigs =>
+                        {
+                            sigs.Spacing(8);
+                            foreach (var sig in ordered)
+                            {
+                                var director = sig.Role == SignerRole.Director;
+                                sigs.RelativeItem()
+                                    .Background(director ? Tint : Colors.White)
+                                    .Border(1).BorderColor(director ? Violet : Border)
+                                    .Padding(7)
+                                    .Column(box =>
+                                    {
+                                        box.Item().Text(director ? l.SignedLegal : l.Signed).FontSize(8).FontColor(Violet);
+                                        box.Item().Text(sig.SignerName).FontSize(9).Bold();
+                                        var who = director ? l.Director : l.Teacher;
+                                        box.Item().Text($"{who} · {sig.SignedAt.ToOffset(TimeSpan.FromHours(5)):dd.MM.yyyy}").FontSize(8).FontColor(Muted);
+                                        if (director && sig.SignerBin is not null)
+                                            box.Item().Text($"БИН {sig.SignerBin}").FontSize(8).FontColor(Muted);
+                                    });
+                            }
+                        });
+                        bottom.ConstantItem(78).Column(q =>
+                        {
+                            q.Item().Width(78).Height(78).Image(qr);
+                            q.Item().AlignCenter().Text(l.Verify).FontSize(7).FontColor(Muted);
+                        });
+                    });
+                    foot.Item().PaddingTop(6).AlignCenter().Text(url).FontSize(8).FontColor(Muted);
                 });
             });
         }).GeneratePdf();
