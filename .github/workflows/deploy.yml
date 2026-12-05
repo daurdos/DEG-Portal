@@ -1,0 +1,114 @@
+# Сборка и выкладка портала.
+# Каждый push в main: собрать 3 образа → положить в ghcr.io → сервер скачивает и перезапускает.
+#
+# Нужные секреты репозитория (Settings → Secrets and variables → Actions):
+#   DEPLOY_HOST     — IP сервера
+#   DEPLOY_SSH_KEY  — закрытый ключ выкладки (deploy_key)
+
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/daurdos/deg-portal
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        component: [backend, web, eds]
+        include:
+          - component: backend
+            context: backend
+          - component: web
+            context: web
+          - component: eds
+            context: eds-service
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.component }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.component }}:latest
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -T 15 "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload compose file
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          scp -i ~/.ssh/deploy_key deploy/docker-compose.yml deploy@"$DEPLOY_HOST":/opt/deg-portal/docker-compose.yml
+
+      - name: Pull and restart
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          APP_VERSION: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" bash -s -- "$APP_VERSION" "$GHCR_USER" <<EOF
+          set -euo pipefail
+          cd /opt/deg-portal
+          sed -i "s/^APP_VERSION=.*/APP_VERSION=\$1/" .env
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "\$2" --password-stdin
+          docker compose pull
+          docker logout ghcr.io
+          docker compose up -d --remove-orphans
+          docker image prune -f
+          docker compose ps
+          EOF
+
+      - name: Health check
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          for i in $(seq 1 30); do
+            if ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" "docker compose -f /opt/deg-portal/docker-compose.yml exec -T web wget -qO- http://backend:8080/api/health"; then
+              echo; echo "Портал работает"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Портал не ответил за 150 секунд"; exit 1

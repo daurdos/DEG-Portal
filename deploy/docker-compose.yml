@@ -1,0 +1,74 @@
+# Боевой запуск портала на сервере (/opt/deg-portal).
+# Образы собирает GitHub Actions и кладёт в ghcr.io; сервер только скачивает и запускает.
+# Секреты — в /opt/deg-portal/.env (создаёт server-setup.sh, в git не попадает).
+
+name: deg-portal
+
+services:
+  web:
+    image: ghcr.io/daurdos/deg-portal-web:${APP_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    mem_limit: 96m
+
+  backend:
+    image: ghcr.io/daurdos/deg-portal-backend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Db: Host=db;Database=degportal;Username=degportal;Password=${POSTGRES_PASSWORD}
+      Eds__Url: http://eds:8090
+      APP_VERSION: ${APP_VERSION:-latest}
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 300m
+
+  eds:
+    image: ghcr.io/daurdos/deg-portal-eds:${APP_VERSION:-latest}
+    restart: unless-stopped
+    mem_limit: 256m
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: degportal
+      POSTGRES_USER: degportal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    # Настройки под сервер с 1 ГБ памяти
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - effective_cache_size=192MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U degportal -d degportal"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+
+volumes:
+  caddy_data:
+  caddy_config:
+  db_data:

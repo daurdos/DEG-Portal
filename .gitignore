@@ -1,0 +1,18 @@
+# Секреты — никогда в git
+.env
+*.pem
+*.key
+deploy_key
+deploy_key.pub
+server-access/
+
+# Сборка
+bin/
+obj/
+node_modules/
+dist/
+
+# Система
+.DS_Store
+.idea/
+.vscode/
