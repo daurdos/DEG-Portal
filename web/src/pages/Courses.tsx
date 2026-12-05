@@ -26,7 +26,7 @@ export function CourseCard({ c }: { c: CourseSummary }) {
   );
 }
 
-type ArchiveCourse = { title: string; startDate: string | null; endDate: string | null; hours: number; graduates: number };
+type ArchiveCourse = { title: string; startDate: string | null; endDate: string | null; hoursMin: number; hours: number; graduates: number };
 
 export default function Courses() {
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
@@ -72,7 +72,7 @@ export default function Courses() {
                 <tr key={i}>
                   <td>{a.title}</td>
                   <td className="small nowrap">{fmtDates(a.startDate, a.endDate)}</td>
-                  <td>{a.hours > 0 ? a.hours : "-"}</td>
+                  <td className="nowrap">{a.hours === 0 ? "-" : a.hoursMin > 0 && a.hoursMin !== a.hours ? `${a.hoursMin}-${a.hours}` : a.hours}</td>
                   <td>{a.graduates}</td>
                 </tr>
               ))}

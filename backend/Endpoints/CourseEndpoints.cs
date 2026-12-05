@@ -72,13 +72,14 @@ public static class CourseEndpoints
             var rows = await db.Certificates.AsNoTracking()
                 .Where(c => c.Status == CertificateStatus.Historical)
                 .GroupBy(c => new { c.CourseTitle, c.StartDate, c.EndDate })
-                .Select(g => new { g.Key.CourseTitle, g.Key.StartDate, g.Key.EndDate, hours = g.Max(x => x.Hours), graduates = g.Count() })
+                .Select(g => new { g.Key.CourseTitle, g.Key.StartDate, g.Key.EndDate, hoursMin = g.Min(x => x.Hours), hours = g.Max(x => x.Hours), graduates = g.Count() })
                 .ToListAsync();
             return Results.Ok(rows.OrderByDescending(r => r.StartDate).Select(r => new
             {
                 title = r.CourseTitle,
                 r.StartDate,
                 r.EndDate,
+                r.hoursMin,
                 r.hours,
                 r.graduates,
             }));
