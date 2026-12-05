@@ -39,10 +39,10 @@ export default function AdminCertificates() {
     return () => clearTimeout(t);
   }, [load]);
 
-  if (!me?.isAdmin || !me.viaEds)
+  if (!me?.isManager || !me.viaEds)
     return (
       <p>
-        Раздел для администратора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
+        Раздел для администратора и генерального директора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
       </p>
     );
 

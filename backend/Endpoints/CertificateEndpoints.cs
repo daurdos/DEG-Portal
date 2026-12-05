@@ -141,7 +141,7 @@ public static class CertificateEndpoints
                     if (!v.Valid) error = v.Error ?? "Подпись не прошла проверку";
                     else if (v.Iin != me.Iin) error = "Подпись сделана чужим ключом - нужен ваш ключ ЭЦП";
                     // Суперадмин может подписать за директора и личным ключом (решение владельца)
-                    else if (req.Role == SignerRole.Director && v.Bin is null && !me.IsAdmin)
+                    else if (req.Role == SignerRole.Director && v.Bin is null && !me.IsSuperAdmin())
                         error = "Директор подписывает ключом юридического лица (с БИН)";
                     else if (req.Role == SignerRole.Director && !string.IsNullOrEmpty(orgBin) && v.Bin != orgBin)
                         error = "Ключ юрлица другой организации";
@@ -298,7 +298,7 @@ public static class CertificateEndpoints
             if (me is null) return Results.Unauthorized();
             var c = await db.Certificates.AsNoTracking().Include(x => x.Signatures).FirstOrDefaultAsync(x => x.Id == id);
             if (c is null) return Results.NotFound();
-            if (c.UserId != me.Id && !(me.IsAdmin && ctx.User.ViaEds())) return Results.NotFound();
+            if (c.UserId != me.Id && !(me.IsManager() && ctx.User.ViaEds())) return Results.NotFound();
             if (c.Status != CertificateStatus.Valid) return AuthEndpoints.Bad("PDF доступен только для действительного сертификата");
             var pdf = CertificatePdf.Generate(c, c.Signatures);
             return Results.File(pdf, "application/pdf", $"{c.Number}.pdf");
@@ -344,7 +344,7 @@ public static class CertificateEndpoints
                 var db = http.RequestServices.GetRequiredService<AppDbContext>();
                 var user = await http.CurrentUserAsync(db);
                 if (user is null) return Results.Unauthorized();
-                if (!user.IsAdmin || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
+                if (!user.IsManager() || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
                 http.Items["admin"] = user;
                 return await next(ctx);
             });

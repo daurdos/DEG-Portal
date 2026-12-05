@@ -16,12 +16,12 @@ import { Link, navigate } from "../router";
 
 function useIsAdmin() {
   const { me } = useAuth();
-  return !!me?.isAdmin && me.viaEds;
+  return !!me?.isManager && me.viaEds;
 }
 
 const NoAccess = () => (
   <p>
-    Раздел для администратора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
+    Раздел для администратора и генерального директора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
   </p>
 );
 

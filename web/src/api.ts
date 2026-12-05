@@ -10,6 +10,7 @@ export type Me = {
   organizationName: string | null;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isManager: boolean;
   isDirector: boolean;
   teacherStatus: TeacherStatus;
   mustChangePassword: boolean;

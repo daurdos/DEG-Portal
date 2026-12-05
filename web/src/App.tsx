@@ -35,7 +35,7 @@ function Shell() {
     if (me?.mustChangePassword && path !== "/change-password") navigate("/change-password", true);
   }, [me, path]);
 
-  const isAdmin = !!me?.isAdmin && me.viaEds;
+  const isAdmin = !!me?.isManager && me.viaEds; // админ или ген. директор
   const isTeacher = !!me?.viaEds && me.teacherStatus === "Approved";
   const canSign = isTeacher || (!!me?.viaEds && me.isDirector);
 

@@ -14,7 +14,7 @@ public static class AdminEndpoints
 
     public static void MapAdmin(this WebApplication app)
     {
-        // Админка: только админ и только после входа по ЭЦП
+        // Админка: админ или генеральный директор, только после входа по ЭЦП
         var g = app.MapGroup("/api/admin").RequireAuthorization()
             .AddEndpointFilter(async (ctx, next) =>
             {
@@ -22,7 +22,7 @@ public static class AdminEndpoints
                 var db = http.RequestServices.GetRequiredService<AppDbContext>();
                 var user = await http.CurrentUserAsync(db);
                 if (user is null) return Results.Unauthorized();
-                if (!user.IsAdmin || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
+                if (!user.IsManager() || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
                 http.Items["admin"] = user;
                 return await next(ctx);
             });
@@ -84,8 +84,9 @@ public static class AdminEndpoints
                 return AuthEndpoints.Bad("Роли сотрудников - только для входящих по ЭЦП");
             if (user.Id == admin.Id && req.IsAdmin == false)
                 return AuthEndpoints.Bad("Нельзя снять права администратора с самого себя");
-            if (req.IsDirector is not null && !admin.IsSuperAdmin())
-                return Results.Json(new { error = "Назначать и снимать генерального директора может только суперадмин" }, statusCode: 403);
+            // Админов и генерального директора назначает и снимает только суперадмин
+            if ((req.IsDirector is not null || req.IsAdmin is not null) && !admin.IsSuperAdmin())
+                return Results.Json(new { error = "Назначать админов и генерального директора может только суперадмин" }, statusCode: 403);
 
             if (req.IsAdmin is bool a && a != user.IsAdmin)
             {

@@ -92,7 +92,7 @@ public static class CourseEndpoints
                 .Include(x => x.Teachers).ThenInclude(t => t.User)
                 .FirstOrDefaultAsync(x => x.Id == id);
             if (c is null) return Results.NotFound();
-            var canSeeDraft = me is not null && (me.IsAdmin || c.Teachers.Any(t => t.UserId == me.Id));
+            var canSeeDraft = me is not null && (me.IsManager() || c.Teachers.Any(t => t.UserId == me.Id));
             if (!c.IsPublished && !canSeeDraft) return Results.NotFound();
             var my = me is null ? null : await db.Enrollments.AsNoTracking().FirstOrDefaultAsync(e => e.CourseId == id && e.UserId == me.Id);
             return Results.Ok(CourseFull(c, my));
@@ -216,7 +216,7 @@ public static class CourseEndpoints
                 var db = http.RequestServices.GetRequiredService<AppDbContext>();
                 var user = await http.CurrentUserAsync(db);
                 if (user is null) return Results.Unauthorized();
-                if (!user.IsAdmin || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
+                if (!user.IsManager() || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
                 http.Items["admin"] = user;
                 return await next(ctx);
             });

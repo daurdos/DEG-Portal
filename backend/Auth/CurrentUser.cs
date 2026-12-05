@@ -41,6 +41,9 @@ public static class AuthHelpers
         return id is null ? null : await db.Users.FindAsync([id.Value], ctx.RequestAborted);
     }
 
+    /// <summary>Руководство портала: админ или генеральный директор - доступ к админке.</summary>
+    public static bool IsManager(this User u) => u.IsAdmin || u.IsDirector;
+
     /// <summary>Суперадмин - админ, чей ИИН указан в настройках сервера (ADMIN_IINS).</summary>
     public static bool IsSuperAdmin(this User u) =>
         u.IsAdmin && u.Iin is not null &&
@@ -59,6 +62,7 @@ public static class AuthHelpers
         u.OrganizationName,
         u.IsAdmin,
         isSuperAdmin = u.IsSuperAdmin(),
+        isManager = u.IsManager(),
         u.IsDirector,
         teacherStatus = u.TeacherStatus.ToString(),
         u.MustChangePassword,

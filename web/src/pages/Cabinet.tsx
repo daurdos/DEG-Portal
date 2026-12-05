@@ -24,7 +24,7 @@ export default function Cabinet() {
   }
 
   const roles = [
-    me.isAdmin && "администратор",
+    me.isSuperAdmin ? "суперадмин" : me.isAdmin && "администратор",
     me.isDirector && "генеральный директор",
     me.teacherStatus === "Approved" && "преподаватель",
     me.email && "слушатель",

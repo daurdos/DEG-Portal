@@ -50,10 +50,10 @@ export default function AdminUsers() {
     return () => clearTimeout(t);
   }, [load]);
 
-  if (!me?.isAdmin || !me.viaEds) {
+  if (!me?.isManager || !me.viaEds) {
     return (
       <p>
-        Раздел для администратора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
+        Раздел для администратора и генерального директора. <Link to="/login?eds=1">Войдите по ЭЦП</Link>.
       </p>
     );
   }
@@ -155,7 +155,7 @@ export default function AdminUsers() {
                         {u.isDirector ? "Снять директора" : "Сделать директором"}
                       </button>
                     )}
-                    {u.id !== me.id && (
+                    {me.isSuperAdmin && u.id !== me.id && (
                       <button className="link-button" onClick={() => act(() => api(`/api/admin/users/${u.id}/roles`, { body: { isAdmin: !u.isAdmin } }))}>
                         {u.isAdmin ? "Снять админа" : "Сделать админом"}
                       </button>
