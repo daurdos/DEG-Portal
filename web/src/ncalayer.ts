@@ -104,10 +104,60 @@ export async function signText(text: string, auth: boolean): Promise<string> {
 export function ncaErrorText(e: unknown): string {
   if (e instanceof NcaLayerError) {
     if (e.message === "NCALAYER_NOT_RUNNING")
-      return "NCALayer не запущен. Запустите NCALayer на компьютере и попробуйте ещё раз.";
+      return "Не удалось подключиться к NCALayer. Проверьте, что NCALayer запущен. Если запущен — откройте в этом браузере https://127.0.0.1:13579, нажмите «Дополнительные» → «Перейти на сайт» и попробуйте снова.";
     if (e.message === "CANCELLED") return "Подпись отменена.";
     if (e.message.startsWith("BASICS_FAILED")) return "NCALayer вернул ошибку. Обновите NCALayer до последней версии.";
     return e.message;
   }
   return e instanceof Error ? e.message : "Ошибка NCALayer";
+}
+
+/**
+ * Подписать пачку текстов ключом ПОДПИСИ (не AUTH) с меткой времени НУЦ.
+ * Новый NCALayer подписывает всё за одно действие (один ввод пароля).
+ * Старый — по одному (пароль спросит для каждого документа).
+ */
+export async function signTexts(texts: string[]): Promise<string[]> {
+  const data = texts.map(toBase64);
+  try {
+    const resp = await call({
+      module: "kz.gov.pki.knca.basics",
+      method: "sign",
+      args: {
+        allowedStorages: null,
+        format: "cms",
+        data,
+        signingParams: { decode: true, encapsulate: true, digested: false, tsaProfile: {} },
+        signerParams: { extKeyUsageOids: [], chain: [] },
+        locale: "ru",
+      },
+    });
+    if (resp["status"] === true) {
+      const body = resp["body"] as { result?: unknown } | undefined;
+      const r = body?.result;
+      const list = Array.isArray(r) ? r : [r];
+      if (list.length === texts.length && list.every((x) => typeof x === "string" && x.length > 0)) return list as string[];
+      throw new NcaLayerError("CANCELLED");
+    }
+    const details = String(resp["details"] ?? resp["message"] ?? "");
+    if (details.includes("canceled")) throw new NcaLayerError("CANCELLED");
+    throw new NcaLayerError(`BASICS_FAILED:${String(resp["code"] ?? "")}:${details}`);
+  } catch (e) {
+    if (!(e instanceof NcaLayerError && e.message.startsWith("BASICS_FAILED"))) throw e;
+  }
+  // Старый модуль: по одному документу
+  const out: string[] = [];
+  for (const b64 of data) {
+    const resp = await call({
+      module: "kz.gov.pki.knca.commonUtils",
+      method: "createCAdESFromBase64",
+      args: ["PKCS12", "SIGNATURE", b64, true],
+    });
+    if (String(resp["code"]) === "200" && typeof resp["responseObject"] === "string") out.push(resp["responseObject"]);
+    else {
+      const message = String(resp["message"] ?? "");
+      throw new NcaLayerError(message.toLowerCase().includes("action.canceled") ? "CANCELLED" : message || "Ошибка NCALayer");
+    }
+  }
+  return out;
 }

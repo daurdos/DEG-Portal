@@ -1,5 +1,6 @@
 using System.Text;
 using DegPortal.Api.Auth;
+using DegPortal.Api.Certificates;
 using DegPortal.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -182,6 +183,7 @@ public static class CourseEndpoints
                 $"{en.User!.FullName}, {en.Course!.Index}: {en.Status} → {req.Status}");
             en.Status = req.Status;
             en.StatusChangedAt = DateTimeOffset.UtcNow;
+            await CertificateService.SyncForEnrollmentAsync(db, ctx, me, en);
             await db.SaveChangesAsync();
             return Results.Ok(EnrollmentRow(en));
         });
@@ -280,6 +282,12 @@ public static class CourseEndpoints
                 db.CourseTeachers.Add(new CourseTeacher { CourseId = c.Id, UserId = uid });
             Audit.Add(db, ctx, adminUser, "course.teachers", "course", c.Index, string.Join(", ", teachers.Select(t => t.FullName)));
             await db.SaveChangesAsync();
+
+            // Состав преподавателей поменялся — возможно, у каких-то черновиков теперь собраны все подписи
+            var drafts = await db.Certificates.Include(x => x.Signatures)
+                .Where(x => x.CourseId == c.Id && x.Status == CertificateStatus.Draft).ToListAsync();
+            foreach (var d in drafts) await CertificateService.TryIssueAsync(db, ctx, adminUser, d);
+            await db.SaveChangesAsync();
             return Results.Ok();
         });
 
@@ -329,6 +337,7 @@ public static class CourseEndpoints
             {
                 Audit.Add(db, ctx, adminUser, "enrollment.updated", "enrollment", en.Id.ToString(),
                     $"{en.User!.FullName}, {en.Course!.Index}: {string.Join(", ", changes)}");
+                await CertificateService.SyncForEnrollmentAsync(db, ctx, adminUser, en);
                 await db.SaveChangesAsync();
             }
             return Results.Ok(EnrollmentRow(en));

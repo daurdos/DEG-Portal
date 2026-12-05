@@ -10,7 +10,11 @@ public record EdsVerifyResult(
     string? FullName,
     string? Bin,
     string? OrganizationName,
-    string? Error);
+    string? Error,
+    string? Serial = null,
+    DateTimeOffset? NotAfter = null,
+    DateTimeOffset? SignedAt = null,
+    bool HasTimestamp = false);
 
 /// <summary>
 /// Клиент к eds-service (Java + KalkanCrypt) внутри Docker-сети.
@@ -21,12 +25,14 @@ public record EdsVerifyResult(
 /// </summary>
 public class EdsClient(HttpClient http, ILogger<EdsClient> log)
 {
-    public async Task<EdsVerifyResult> VerifyAsync(string cmsBase64, string signedText, CancellationToken ct)
+    /// <param name="purpose">auth — вход; sign — подписание документа; recheck — повторная проверка принятой подписи</param>
+    public async Task<EdsVerifyResult> VerifyAsync(string cmsBase64, string signedText, CancellationToken ct, string purpose = "auth")
     {
         var payload = new
         {
             cms = cmsBase64,
             data = Convert.ToBase64String(Encoding.UTF8.GetBytes(signedText)),
+            purpose,
         };
         try
         {

@@ -377,11 +377,10 @@ function Enrollments({ courseId }: { courseId: string }) {
     <div className="card">
       <div className="row space">
         <h2>Слушатели ({rows.length})</h2>
-        {rows.length > 0 && (
-          <a href={`/api/admin/courses/${courseId}/enrollments.csv`} className="small">
-            Выгрузить в Excel (CSV)
-          </a>
-        )}
+        <div className="row small">
+          <Link to={`/admin/certificates?course=${courseId}`}>Сертификаты курса</Link>
+          {rows.length > 0 && <a href={`/api/admin/courses/${courseId}/enrollments.csv`}>Выгрузить в Excel (CSV)</a>}
+        </div>
       </div>
       {error && <p className="error">{error}</p>}
       <table className="table">

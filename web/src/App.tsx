@@ -14,6 +14,9 @@ import Courses from "./pages/Courses";
 import CourseDetails from "./pages/CourseDetails";
 import { TeachCourse, TeachList } from "./pages/Teach";
 import { AdminCourseEdit, AdminCourseList } from "./pages/AdminCourses";
+import AdminCertificates from "./pages/AdminCertificates";
+import Sign from "./pages/Sign";
+import { VerifyForm, VerifyResultPage } from "./pages/Verify";
 
 export default function App() {
   return (
@@ -34,6 +37,7 @@ function Shell() {
 
   const isAdmin = !!me?.isAdmin && me.viaEds;
   const isTeacher = !!me?.viaEds && me.teacherStatus === "Approved";
+  const canSign = isTeacher || (!!me?.viaEds && me.isDirector);
 
   return (
     <div className="page">
@@ -44,10 +48,13 @@ function Shell() {
         </Link>
         <nav className="nav">
           <Link to="/courses">Курсы</Link>
+          <Link to="/verify">Проверить сертификат</Link>
           {isTeacher && <Link to="/teach">Преподаю</Link>}
+          {canSign && <Link to="/sign">Подписание</Link>}
           {isAdmin && (
             <>
               <Link to="/admin/courses">Курсы (админ)</Link>
+              <Link to="/admin/certificates">Сертификаты</Link>
               <Link to="/admin/users">Пользователи</Link>
               <Link to="/admin/audit">Журнал</Link>
             </>
@@ -95,12 +102,20 @@ function Route({ path }: { path: string }) {
   if (courseId) return <CourseDetails id={courseId} />;
   const teachId = m(/^\/teach\/([0-9a-f-]{36})$/);
   if (teachId) return <TeachCourse id={teachId} />;
+  const verifyNumber = m(/^\/verify\/(.+)$/);
+  if (verifyNumber) return <VerifyResultPage key={verifyNumber} number={decodeURIComponent(verifyNumber)} />;
   const adminCourseId = m(/^\/admin\/courses\/([0-9a-f-]{36})$/);
   if (adminCourseId) return <AdminCourseEdit key={adminCourseId} id={adminCourseId} />;
 
   switch (path) {
     case "/courses":
       return <Courses />;
+    case "/verify":
+      return <VerifyForm />;
+    case "/sign":
+      return <Sign />;
+    case "/admin/certificates":
+      return <AdminCertificates />;
     case "/teach":
       return <TeachList />;
     case "/admin/courses":

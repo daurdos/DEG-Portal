@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using DegPortal.Api.Auth;
+using DegPortal.Api.Certificates;
 using DegPortal.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ public static class AdminEndpoints
 {
     public record TeacherDecision(bool Approve);
     public record RolesRequest(bool? IsAdmin, bool? IsDirector);
+    public record FullNameRequest(string? FullName);
 
     public static void MapAdmin(this WebApplication app)
     {
@@ -111,6 +113,22 @@ public static class AdminEndpoints
             Audit.Add(db, ctx, admin, "user.password_reset", "user", user.Id.ToString(), user.FullName);
             await db.SaveChangesAsync();
             return Results.Ok(new { temporaryPassword = temp });
+        });
+
+        // Админ исправляет ФИО слушателя (у вошедших по ЭЦП ФИО берётся из сертификата)
+        g.MapPut("/users/{id:guid}/fullname", async (Guid id, FullNameRequest req, AppDbContext db, HttpContext ctx) =>
+        {
+            var admin = (User)ctx.Items["admin"]!;
+            var user = await db.Users.FindAsync(id);
+            if (user is null) return Results.NotFound();
+            if (user.Iin is not null) return AuthEndpoints.Bad("ФИО берётся из сертификата ЭЦП");
+            var fullName = req.FullName?.Trim() ?? "";
+            if (fullName.Length is < 5 or > 200) return AuthEndpoints.Bad("Укажите ФИО полностью");
+            Audit.Add(db, ctx, admin, "user.fullname_changed", "user", user.Id.ToString(), $"{user.FullName} → {fullName}");
+            user.FullName = fullName;
+            await CertificateService.UpdateUnsignedNamesAsync(db, user.Id, fullName);
+            await db.SaveChangesAsync();
+            return Results.Ok();
         });
 
         g.MapGet("/audit", async (int? take, AppDbContext db) =>

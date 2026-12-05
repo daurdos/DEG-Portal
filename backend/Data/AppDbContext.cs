@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<CourseTeacher> CourseTeachers => Set<CourseTeacher>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<Certificate> Certificates => Set<Certificate>();
+    public DbSet<CertificateSignature> CertificateSignatures => Set<CertificateSignature>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -58,6 +60,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.CourseId, x.UserId }).IsUnique();
             e.HasOne(x => x.Course).WithMany(c => c.Enrollments).HasForeignKey(x => x.CourseId);
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId);
+        });
+
+        b.Entity<Certificate>(e =>
+        {
+            e.ToTable("Certificates");
+            e.HasIndex(x => x.Number).IsUnique();
+            e.HasIndex(x => x.EnrollmentId).IsUnique();
+        });
+
+        b.Entity<CertificateSignature>(e =>
+        {
+            e.ToTable("CertificateSignatures");
+            e.HasOne(x => x.Certificate).WithMany(c => c.Signatures).HasForeignKey(x => x.CertificateId);
+            e.HasIndex(x => new { x.CertificateId, x.SignerUserId, x.Role }).IsUnique();
         });
     }
 }

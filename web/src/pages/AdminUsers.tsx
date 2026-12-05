@@ -165,6 +165,20 @@ export default function AdminUsers() {
                     Временный пароль
                   </button>
                 )}
+                {!u.iin && (
+                  <button
+                    className="link-button"
+                    onClick={() =>
+                      act(async () => {
+                        const fullName = window.prompt("Исправить ФИО (так оно будет в сертификате):", u.fullName);
+                        if (!fullName || fullName === u.fullName) return;
+                        await api(`/api/admin/users/${u.id}/fullname`, { method: "PUT", body: { fullName } });
+                      })
+                    }
+                  >
+                    Исправить ФИО
+                  </button>
+                )}
               </td>
             </tr>
           ))}

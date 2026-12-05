@@ -1,4 +1,5 @@
 using DegPortal.Api.Auth;
+using DegPortal.Api.Certificates;
 using DegPortal.Api.Data;
 
 namespace DegPortal.Api.Endpoints;
@@ -22,6 +23,7 @@ public static class MeEndpoints
 
             Audit.Add(db, ctx, user, "user.fullname_changed", "user", user.Id.ToString(), $"{user.FullName} → {fullName}");
             user.FullName = fullName;
+            await CertificateService.UpdateUnsignedNamesAsync(db, user.Id, fullName);
             await db.SaveChangesAsync();
             return Results.Ok(user.ToDto(ctx.User.ViaEds()));
         });

@@ -114,3 +114,67 @@ public class Enrollment
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset StatusChangedAt { get; set; } = DateTimeOffset.UtcNow;
 }
+
+public enum CertificateStatus
+{
+    Draft = 0,      // подготовлен, собираются подписи
+    Valid = 1,      // все подписи есть — действителен
+    Revoked = 2,    // отозван
+    Historical = 3, // выдан до запуска системы, без ЭЦП
+}
+
+/// <summary>
+/// Сертификат. Данные курса и ФИО копируются в момент подготовки, чтобы
+/// подписанный документ не менялся, если потом поменяют курс или профиль.
+/// DataText — ровно тот текст, который подписывают преподаватели и директор.
+/// </summary>
+public class Certificate
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public required string Number { get; set; }
+    public Guid? EnrollmentId { get; set; }
+    public Guid? CourseId { get; set; }
+    public Guid? UserId { get; set; }
+    public required string FullName { get; set; }
+    public required string CourseTitle { get; set; }
+    public string? CourseIndex { get; set; }
+    public int Hours { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    public string Language { get; set; } = "ru";
+    public CertificateStatus Status { get; set; }
+    public string DataText { get; set; } = "";
+    /// <summary>Дата выдачи для исторических сертификатов.</summary>
+    public DateOnly? IssueDate { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? IssuedAt { get; set; }
+    public DateTimeOffset? RevokedAt { get; set; }
+    public string? RevokeReason { get; set; }
+
+    public List<CertificateSignature> Signatures { get; set; } = [];
+}
+
+public enum SignerRole
+{
+    Teacher = 0,
+    Director = 1,
+}
+
+public class CertificateSignature
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid CertificateId { get; set; }
+    public Certificate? Certificate { get; set; }
+    public Guid SignerUserId { get; set; }
+    public SignerRole Role { get; set; }
+    public required string SignerName { get; set; }
+    public required string SignerIin { get; set; }
+    public string? SignerBin { get; set; }
+    public string? SignerOrg { get; set; }
+    public required string Cms { get; set; }
+    public DateTimeOffset SignedAt { get; set; }
+    public bool HasTimestamp { get; set; }
+    public required string CertSerial { get; set; }
+    public DateTimeOffset? CertNotAfter { get; set; }
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}

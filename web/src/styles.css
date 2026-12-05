@@ -142,3 +142,11 @@ code.big { font-size: 18px; padding: 2px 8px; }
 .enroll-box { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--deg-tint); display: flex; flex-direction: column; gap: 8px; }
 .list-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--deg-tint); }
 .list-row:first-of-type { border-top: 0; }
+
+.text-left { text-align: left; font: inherit; cursor: pointer; width: 100%; }
+.checkbox-inline { display: flex; align-items: center; gap: 8px; }
+pre.code { background: var(--deg-tint); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; margin: 0; }
+.verdict { border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; font-size: 17px; }
+.verdict.ok { background: #e6f5ec; border: 1px solid var(--ok); color: #13603a; }
+.verdict.bad { background: #fbeaea; border: 1px solid var(--bad); color: #8e2a1f; }
+.verdict div { font-size: 14px; margin-top: 4px; }

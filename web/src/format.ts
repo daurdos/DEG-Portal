@@ -74,3 +74,51 @@ export function fmtPrice(p: number | null): string {
   if (p === 0) return "бесплатно";
   return `${p.toLocaleString("ru-RU")} ₸`;
 }
+
+export type CertificateStatus = "Draft" | "Valid" | "Revoked" | "Historical";
+
+export type Signature = {
+  id?: string;
+  role: "Teacher" | "Director";
+  signerName: string;
+  signerBin: string | null;
+  signerOrg: string | null;
+  signedAt: string;
+  hasTimestamp: boolean;
+  valid?: boolean;
+};
+
+export type Certificate = {
+  id: string;
+  number: string;
+  fullName: string;
+  courseTitle: string;
+  courseIndex: string | null;
+  courseId: string | null;
+  hours: number;
+  startDate: string | null;
+  endDate: string | null;
+  language: string;
+  status: CertificateStatus;
+  issueDate: string | null;
+  issuedAt: string | null;
+  revokedAt: string | null;
+  revokeReason: string | null;
+  signatures: Signature[];
+};
+
+export const certStatusRu: Record<CertificateStatus, string> = {
+  Draft: "собираются подписи",
+  Valid: "действителен",
+  Revoked: "отозван",
+  Historical: "выдан до запуска системы",
+};
+
+export const certStatusClass: Record<CertificateStatus, string> = {
+  Draft: "badge warn",
+  Valid: "badge ok",
+  Revoked: "badge bad",
+  Historical: "badge light",
+};
+
+export const roleRu = { Teacher: "Преподаватель", Director: "Генеральный директор" } as const;

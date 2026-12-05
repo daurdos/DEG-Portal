@@ -1,0 +1,148 @@
+using DegPortal.Api.Data;
+using QRCoder;
+using QuestPDF.Drawing;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace DegPortal.Api.Certificates;
+
+/// <summary>PDF сертификата по макету (A4, альбомная, цвета DEG). Язык — язык курса.</summary>
+public static class CertificatePdf
+{
+    private const string Violet = "#4B00A8";
+    private const string Tint = "#ECECFF";
+    private const string Text = "#26262C";
+    private const string Muted = "#5C5960";
+    private const string Border = "#D9D6EF";
+    private const string Sans = "DejaVu Sans";
+    private const string Serif = "DejaVu Serif";
+
+    private record Labels(
+        string Title, string Certifies, string Completed, string HoursFmt, string Signed, string SignedLegal,
+        string Teacher, string Director, string IssueDate, string Verify, string Dates);
+
+    private static readonly Dictionary<string, Labels> L = new()
+    {
+        ["ru"] = new("СЕРТИФИКАТ", "настоящим подтверждается, что", "успешно окончил(а) курс",
+            "в объёме {0} академических часов", "Подписано ЭЦП", "Подписано ЭЦП юрлица",
+            "Преподаватель", "Генеральный директор", "Дата выдачи", "Проверить подлинность", "Сроки обучения"),
+        ["kk"] = new("СЕРТИФИКАТ", "осы сертификат мынаны растайды:", "курсын сәтті аяқтады",
+            "{0} академиялық сағат көлемінде", "ЭЦҚ-мен қол қойылды", "Заңды тұлғаның ЭЦҚ-мен қол қойылды",
+            "Оқытушы", "Бас директор", "Берілген күні", "Түпнұсқалығын тексеру", "Оқу мерзімі"),
+        ["en"] = new("CERTIFICATE", "This is to certify that", "has successfully completed the course",
+            "{0} academic hours", "Digitally signed", "Digitally signed (legal entity)",
+            "Instructor", "General Director", "Date of issue", "Verify authenticity", "Training period"),
+    };
+
+    private static bool _initialized;
+
+    public static void Init()
+    {
+        if (_initialized) return;
+        QuestPDF.Settings.License = LicenseType.Community;
+        foreach (var f in new[] { "DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSerif.ttf", "DejaVuSerif-Bold.ttf" })
+        {
+            var path = Path.Combine("/usr/share/fonts/truetype/dejavu", f);
+            if (File.Exists(path)) FontManager.RegisterFont(File.OpenRead(path));
+        }
+        _initialized = true;
+    }
+
+    public static byte[] Generate(Certificate c, IReadOnlyList<CertificateSignature> signatures)
+    {
+        Init();
+        var l = L.GetValueOrDefault(c.Language) ?? L["ru"];
+        var url = $"https://portal.digitalexgroup.kz/verify/{c.Number}";
+        var qr = new PngByteQRCode(new QRCodeGenerator().CreateQrCode(url, QRCodeGenerator.ECCLevel.M)).GetGraphic(10);
+        var issued = (c.IssuedAt ?? DateTimeOffset.UtcNow).ToOffset(TimeSpan.FromHours(5)).ToString("dd.MM.yyyy");
+        var dates = c.StartDate is { } s && c.EndDate is { } e ? $"{s:dd.MM.yyyy} – {e:dd.MM.yyyy}" : null;
+
+        // Сначала преподаватели, затем директор
+        var ordered = signatures.OrderBy(x => x.Role).ThenBy(x => x.SignedAt).ToList();
+
+        return Document.Create(doc =>
+        {
+            doc.Page(page =>
+            {
+                page.Size(PageSizes.A4.Landscape());
+                page.Margin(0);
+                page.PageColor(Colors.White);
+                page.DefaultTextStyle(t => t.FontFamily(Sans).FontSize(11).FontColor(Text));
+
+                page.Content().Row(row =>
+                {
+                    row.ConstantItem(14).Background(Violet);
+                    row.ConstantItem(5).Background(Tint);
+                    row.RelativeItem().PaddingVertical(34).PaddingHorizontal(46).Column(col =>
+                    {
+                        // Шапка: логотип и номер
+                        col.Item().Row(head =>
+                        {
+                            head.RelativeItem().Column(logo =>
+                            {
+                                logo.Item().Text("DEG").FontFamily(Serif).FontSize(30).FontColor(Violet);
+                                logo.Item().Text("Digital experts group").FontSize(9).FontColor(Violet);
+                            });
+                            head.RelativeItem().AlignRight().Column(num =>
+                            {
+                                num.Item().AlignRight().Text($"№ {c.Number}").FontSize(10).FontColor(Muted);
+                                num.Item().AlignRight().Text($"{l.IssueDate}: {issued}").FontSize(10).FontColor(Muted);
+                            });
+                        });
+
+                        // Основной текст
+                        col.Item().PaddingTop(26).AlignCenter().Text(l.Title).FontFamily(Serif).FontSize(34).FontColor(Violet);
+                        col.Item().PaddingTop(8).AlignCenter().Text(l.Certifies).FontSize(12).FontColor(Muted);
+                        col.Item().PaddingTop(10).AlignCenter().Text(c.FullName).FontFamily(Serif).FontSize(26);
+                        col.Item().PaddingTop(6).AlignCenter().Width(300).LineHorizontal(2).LineColor(Violet);
+                        col.Item().PaddingTop(12).AlignCenter().Text(l.Completed).FontSize(12).FontColor(Muted);
+                        col.Item().PaddingTop(8).AlignCenter().Background(Tint).PaddingVertical(6).PaddingHorizontal(16)
+                            .Text($"«{c.CourseTitle}»").FontSize(16).Bold().FontColor(Violet);
+                        col.Item().PaddingTop(10).AlignCenter().Text(text =>
+                        {
+                            text.Span(string.Format(l.HoursFmt, c.Hours)).FontSize(12).FontColor(Muted);
+                            if (dates is not null) text.Span($" · {dates}").FontSize(12).FontColor(Muted);
+                        });
+
+                        col.Item().Extend();
+
+                        // Подписи ЭЦП и QR
+                        col.Item().Row(bottom =>
+                        {
+                            bottom.Spacing(12);
+                            bottom.RelativeItem().Row(sigs =>
+                            {
+                                sigs.Spacing(8);
+                                foreach (var sig in ordered)
+                                {
+                                    var director = sig.Role == SignerRole.Director;
+                                    sigs.RelativeItem()
+                                        .Background(director ? Tint : Colors.White)
+                                        .Border(1).BorderColor(director ? Violet : Border)
+                                        .Padding(7)
+                                        .Column(box =>
+                                        {
+                                            box.Item().Text(director ? l.SignedLegal : l.Signed).FontSize(8).FontColor(Violet);
+                                            box.Item().Text(sig.SignerName).FontSize(9).Bold();
+                                            var who = director ? l.Director : l.Teacher;
+                                            box.Item().Text($"{who} · {sig.SignedAt.ToOffset(TimeSpan.FromHours(5)):dd.MM.yyyy}").FontSize(8).FontColor(Muted);
+                                            if (director && sig.SignerBin is not null)
+                                                box.Item().Text($"БИН {sig.SignerBin}").FontSize(8).FontColor(Muted);
+                                        });
+                                }
+                            });
+                            bottom.ConstantItem(82).Column(q =>
+                            {
+                                q.Item().Width(82).Image(qr);
+                                q.Item().AlignCenter().Text(l.Verify).FontSize(7).FontColor(Muted);
+                            });
+                        });
+
+                        col.Item().PaddingTop(8).AlignCenter().Text(url).FontSize(8).FontColor(Muted);
+                    });
+                });
+            });
+        }).GeneratePdf();
+    }
+}

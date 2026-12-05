@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, errorText, type Me } from "../api";
-import { fmtDates, statusClass, statusRu, type EnrollmentStatus } from "../format";
+import { certStatusClass, certStatusRu, fmtDates, statusClass, statusRu, type Certificate, type EnrollmentStatus } from "../format";
 import { useAuth } from "../auth";
 import { Link } from "../router";
 
@@ -108,7 +108,7 @@ export default function Cabinet() {
 
       <MyCourses />
 
-      <div className="card muted">Сертификаты появятся здесь на следующем этапе.</div>
+      <MyCertificates />
     </section>
   );
 }
@@ -192,6 +192,45 @@ function MyCourses() {
             </div>
           </div>
           <span className={statusClass[r.status]}>{statusRu[r.status]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function MyCertificates() {
+  const [rows, setRows] = useState<Certificate[] | null>(null);
+
+  useEffect(() => {
+    api<Certificate[]>("/api/me/certificates")
+      .then(setRows)
+      .catch(() => setRows([]));
+  }, []);
+
+  if (!rows || rows.length === 0) return null;
+
+  return (
+    <div className="card">
+      <h2>Мои сертификаты</h2>
+      {rows.map((c) => (
+        <div key={c.id} className="list-row">
+          <div>
+            <b>{c.courseTitle}</b>
+            <div className="muted small">
+              № {c.number} · {c.hours} ч
+            </div>
+          </div>
+          <div className="row">
+            <span className={certStatusClass[c.status]}>{certStatusRu[c.status]}</span>
+            {c.status === "Valid" && (
+              <>
+                <a className="btn btn-small" href={`/api/certificates/${c.id}/pdf`} target="_blank" rel="noreferrer">
+                  Скачать PDF
+                </a>
+                <Link to={`/verify/${c.number}`}>Проверка</Link>
+              </>
+            )}
+          </div>
         </div>
       ))}
     </div>

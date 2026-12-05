@@ -41,7 +41,11 @@ import kz.gov.pki.reference.KalkanHashAlgorithm;
  * подписи делаются в браузере через NCALayer, здесь только проверка.
  *
  * GET  /health → {"status":"ok","kalkan":true,"testMode":false}
- * POST /verify  {"cms":base64,"data":base64,"purpose":"auth"|"sign"}
+ * POST /verify  {"cms":base64,"data":base64,"purpose":"auth"|"sign"|"recheck"}
+ *      auth    — вход: ключ аутентификации, срок, цепочка, OCSP
+ *      sign    — подписание документа: ключ подписи (nonRepudiation), срок, цепочка, OCSP
+ *      recheck — повторная проверка ранее принятой подписи (страница проверки сертификата):
+ *                подпись и цепочка, срок и OCSP не проверяются (ключ мог истечь позже)
  *      → {"valid":true,"iin":"…","fullName":"…","bin":"…","organizationName":"…",
  *         "notAfter":"…","serial":"…","error":null}
  *
@@ -124,8 +128,22 @@ public class EdsService {
         if (signers == null || signers.size() != 1) return err("Ожидалась одна подпись");
         X509Certificate cert = signers.get(0);
 
-        // 2. Срок действия
+        boolean recheck = "recheck".equals(purpose);
+
+        // Метка времени (если NCALayer её добавил)
+        java.util.Date tsTime = null;
         try {
+            List<kz.gov.pki.kalkan.jce.provider.cms.SignerInformation> infos = CMSUtil.getSignerInformations(sd);
+            if (infos != null && !infos.isEmpty()) {
+                kz.gov.pki.kalkan.tsp.TimeStampToken tst = CMSUtil.getTimestampToken(infos.get(0), P);
+                if (tst != null) tsTime = tst.getTimeStampInfo().getGenTime();
+            }
+        } catch (Exception e) {
+            tsTime = null;
+        }
+
+        // 2. Срок действия
+        if (!recheck) try {
             cert.checkValidity();
         } catch (CertificateExpiredException e) {
             return err("Срок действия сертификата ЭЦП истёк");
@@ -133,14 +151,20 @@ public class EdsService {
             return err("Сертификат ЭЦП ещё не действует");
         }
 
-        // 3. Назначение ключа: для входа нужен ключ аутентификации
+        // 3. Назначение ключа: для входа — ключ аутентификации, для документов — ключ подписи
         if ("auth".equals(purpose) && !X509Util.containsExtKeyUsage(cert, OID_CLIENT_AUTH))
             return err("Для входа выберите ключ аутентификации (файл AUTH_…)");
+        if ("sign".equals(purpose)) {
+            boolean[] ku = cert.getKeyUsage();
+            boolean nonRepudiation = ku != null && ku.length > 1 && ku[1];
+            if (!nonRepudiation) return err("Для подписания выберите ключ подписи (файл RSA_… или GOST_…), а не AUTH_…");
+        }
 
         // 4. Цепочка до корневого сертификата НУЦ
         X509Certificate issuer;
         try {
             PKIXUtil pkix = new PKIXUtil(cert, CA);
+            if (recheck) pkix = pkix.allowExpired().withDate(tsTime != null ? tsTime : cert.getNotBefore());
             pkix.validate();
             issuer = findIssuer(cert, pkix.getCertificateChain());
             if (issuer == null) issuer = findIssuer(cert, CA);
@@ -150,7 +174,7 @@ public class EdsService {
         }
 
         // 5. Отозван ли сертификат (OCSP НУЦ)
-        if (!TEST_MODE) {
+        if (!TEST_MODE && !recheck) {
             try {
                 CertificateStatus st = OCSPUtil.verify(cert, issuer, new URL(OCSP_URL),
                         KalkanHashAlgorithm.HASH_SHA256, KNCAServiceRequestMethod.POST, true, P);
@@ -178,6 +202,8 @@ public class EdsService {
         r.put("organizationName", bin == null ? null : rdn.get(OID_O));
         r.put("notAfter", cert.getNotAfter().toInstant().toString());
         r.put("serial", cert.getSerialNumber().toString(16));
+        r.put("signedAt", tsTime == null ? null : tsTime.toInstant().toString());
+        r.put("hasTimestamp", tsTime != null);
         r.put("error", null);
         return r;
     }
