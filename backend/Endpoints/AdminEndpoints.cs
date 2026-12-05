@@ -84,6 +84,8 @@ public static class AdminEndpoints
                 return AuthEndpoints.Bad("Роли сотрудников - только для входящих по ЭЦП");
             if (user.Id == admin.Id && req.IsAdmin == false)
                 return AuthEndpoints.Bad("Нельзя снять права администратора с самого себя");
+            if (req.IsDirector is not null && !admin.IsSuperAdmin())
+                return Results.Json(new { error = "Назначать и снимать генерального директора может только суперадмин" }, statusCode: 403);
 
             if (req.IsAdmin is bool a && a != user.IsAdmin)
             {

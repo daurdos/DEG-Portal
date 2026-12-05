@@ -150,9 +150,11 @@ export default function AdminUsers() {
                 )}
                 {u.iin && (
                   <>
-                    <button className="link-button" onClick={() => act(() => api(`/api/admin/users/${u.id}/roles`, { body: { isDirector: !u.isDirector } }))}>
-                      {u.isDirector ? "Снять директора" : "Сделать директором"}
-                    </button>
+                    {me.isSuperAdmin && (
+                      <button className="link-button" onClick={() => act(() => api(`/api/admin/users/${u.id}/roles`, { body: { isDirector: !u.isDirector } }))}>
+                        {u.isDirector ? "Снять директора" : "Сделать директором"}
+                      </button>
+                    )}
                     {u.id !== me.id && (
                       <button className="link-button" onClick={() => act(() => api(`/api/admin/users/${u.id}/roles`, { body: { isAdmin: !u.isAdmin } }))}>
                         {u.isAdmin ? "Снять админа" : "Сделать админом"}

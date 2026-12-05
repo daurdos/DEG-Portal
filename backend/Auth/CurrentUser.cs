@@ -41,6 +41,13 @@ public static class AuthHelpers
         return id is null ? null : await db.Users.FindAsync([id.Value], ctx.RequestAborted);
     }
 
+    /// <summary>Суперадмин - админ, чей ИИН указан в настройках сервера (ADMIN_IINS).</summary>
+    public static bool IsSuperAdmin(this User u) =>
+        u.IsAdmin && u.Iin is not null &&
+        (Environment.GetEnvironmentVariable("ADMIN_IINS") ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Contains(u.Iin);
+
     public static object ToDto(this User u, bool viaEds) => new
     {
         u.Id,
@@ -51,6 +58,7 @@ public static class AuthHelpers
         u.Bin,
         u.OrganizationName,
         u.IsAdmin,
+        isSuperAdmin = u.IsSuperAdmin(),
         u.IsDirector,
         teacherStatus = u.TeacherStatus.ToString(),
         u.MustChangePassword,
