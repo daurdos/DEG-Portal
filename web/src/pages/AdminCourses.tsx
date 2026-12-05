@@ -129,7 +129,7 @@ const emptyForm: FormState = {
   enrollmentOpen: false,
 };
 
-/** Создание и редактирование курса; для существующего — преподаватели и слушатели */
+/** Создание и редактирование курса; для существующего - преподаватели и слушатели */
 export function AdminCourseEdit({ id }: { id: string | null }) {
   const isAdmin = useIsAdmin();
   const [form, setForm] = useState<FormState>(emptyForm);
@@ -212,7 +212,7 @@ export function AdminCourseEdit({ id }: { id: string | null }) {
         <Link to="/admin/courses">← Все курсы</Link>
       </p>
       <h1>{id ? (index ?? "Курс") : "Новый курс"}</h1>
-      {!id && <p className="muted small">Индекс курса (DEG-ГГГГ-NNNN) система присвоит при сохранении — по году начала курса.</p>}
+      {!id && <p className="muted small">Индекс курса (DEG-ГГГГ-NNNN) система присвоит при сохранении - по году начала курса.</p>}
 
       <form className="card form" onSubmit={submit}>
         <label>
@@ -324,7 +324,7 @@ function TeachersPicker({ courseId, selected, onSaved }: { courseId: string; sel
     <div className="card form">
       <h2>Преподаватели курса</h2>
       <p className="muted small">
-        Сертификат выдаётся, только когда его подписали все преподаватели курса и генеральный директор. Здесь — только
+        Сертификат выдаётся, только когда его подписали все преподаватели курса и генеральный директор. Здесь - только
         подтверждённые преподаватели (<Link to="/admin/users">заявки</Link>).
       </p>
       {teachers.length === 0 && <p className="muted">Подтверждённых преподавателей пока нет.</p>}

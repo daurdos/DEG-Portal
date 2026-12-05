@@ -2,9 +2,9 @@
 # Каждый push в main: собрать 3 образа → положить в ghcr.io → сервер скачивает и перезапускает.
 #
 # Нужные секреты репозитория (Settings → Secrets and variables → Actions):
-#   DEPLOY_HOST     — IP сервера
-#   DEPLOY_SSH_KEY  — закрытый ключ выкладки (deploy_key)
-#   ADMIN_IINS      — ИИН суперадминов через запятую (вход по ЭЦП даёт права админа)
+#   DEPLOY_HOST     - IP сервера
+#   DEPLOY_SSH_KEY  - закрытый ключ выкладки (deploy_key)
+#   ADMIN_IINS      - ИИН суперадминов через запятую (вход по ЭЦП даёт права админа)
 
 name: Build and deploy
 
@@ -90,13 +90,18 @@ jobs:
           GHCR_USER: ${{ github.actor }}
           APP_VERSION: ${{ github.sha }}
           ADMIN_IINS: ${{ secrets.ADMIN_IINS }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
-          ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" bash -s -- "$APP_VERSION" "$GHCR_USER" "$ADMIN_IINS" <<EOF
+          # Версия для людей: <мажорная из файла VERSION>.<номер выкладки>, например 1.12
+          APP_RELEASE="$(tr -d '[:space:]' < VERSION).${RUN_NUMBER}"
+          echo "Версия: $APP_RELEASE"
+          ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" bash -s -- "$APP_VERSION" "$GHCR_USER" "$APP_RELEASE" "$ADMIN_IINS" <<EOF
           set -euo pipefail
           cd /opt/deg-portal
           set_env() { if grep -q "^\$1=" .env; then sed -i "s/^\$1=.*/\$1=\$2/" .env; else echo "\$1=\$2" >> .env; fi; }
           set_env APP_VERSION "\$1"
-          set_env ADMIN_IINS "\${3:-}"
+          set_env APP_RELEASE "\${3:-}"
+          set_env ADMIN_IINS "\${4:-}"
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "\$2" --password-stdin
           docker compose pull
           docker logout ghcr.io

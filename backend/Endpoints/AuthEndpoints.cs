@@ -119,7 +119,7 @@ public static partial class AuthEndpoints
                 db.Users.Add(user);
             }
 
-            // Данные из сертификата — главные
+            // Данные из сертификата - главные
             if (!string.IsNullOrWhiteSpace(v.FullName)) user.FullName = v.FullName;
             user.Bin = v.Bin;
             user.OrganizationName = v.OrganizationName;
@@ -184,7 +184,7 @@ public static partial class AuthEndpoints
     internal static bool PasswordOk(string? pw, out string error)
     {
         error = "";
-        if (pw is null || pw.Length < 8) { error = "Пароль — не короче 8 символов"; return false; }
+        if (pw is null || pw.Length < 8) { error = "Пароль - не короче 8 символов"; return false; }
         if (pw.Length > 128) { error = "Слишком длинный пароль"; return false; }
         if (!pw.Any(char.IsLetter) || !pw.Any(char.IsDigit)) { error = "В пароле нужны и буквы, и цифры"; return false; }
         return true;

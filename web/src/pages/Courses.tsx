@@ -26,14 +26,20 @@ export function CourseCard({ c }: { c: CourseSummary }) {
   );
 }
 
+type ArchiveCourse = { title: string; startDate: string | null; endDate: string | null; hours: number; graduates: number };
+
 export default function Courses() {
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
+  const [archive, setArchive] = useState<ArchiveCourse[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api<CourseSummary[]>("/api/courses")
       .then(setCourses)
       .catch((e) => setError(errorText(e)));
+    api<ArchiveCourse[]>("/api/courses/archive")
+      .then(setArchive)
+      .catch(() => setArchive([]));
   }, []);
 
   return (
@@ -47,6 +53,33 @@ export default function Courses() {
           <CourseCard key={c.id} c={c} />
         ))}
       </div>
+
+      {archive.length > 0 && (
+        <>
+          <h2 className="section-title">Завершённые курсы</h2>
+          <p className="muted small">Курсы, проведённые до запуска портала. Сертификаты их выпускников можно проверить по номеру или ФИО.</p>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Курс</th>
+                <th>Сроки</th>
+                <th>Часы</th>
+                <th>Выпускников</th>
+              </tr>
+            </thead>
+            <tbody>
+              {archive.map((a, i) => (
+                <tr key={i}>
+                  <td>{a.title}</td>
+                  <td className="small nowrap">{fmtDates(a.startDate, a.endDate)}</td>
+                  <td>{a.hours > 0 ? a.hours : "-"}</td>
+                  <td>{a.graduates}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
     </section>
   );
 }

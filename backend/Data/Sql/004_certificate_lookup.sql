@@ -1,4 +1,4 @@
--- Старый реестр: у части сертификатов нет напечатанного номера — их проверяют по ФИО
+-- Старый реестр: у части сертификатов нет напечатанного номера - их проверяют по ФИО
 
 ALTER TABLE "Certificates" ADD COLUMN "HasPrintedNumber" boolean NOT NULL DEFAULT true;
 ALTER TABLE "Certificates" ADD COLUMN "NameKey" text NULL;

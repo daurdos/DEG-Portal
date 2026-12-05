@@ -68,7 +68,7 @@ export default function Cabinet() {
             </>
           )}
           <dt>Роли</dt>
-          <dd>{roles.length ? roles.join(", ") : "—"}</dd>
+          <dd>{roles.length ? roles.join(", ") : "-"}</dd>
           <dt>Вход</dt>
           <dd>{me.viaEds ? "по ЭЦП" : "по почте и паролю"}</dd>
         </dl>
@@ -88,7 +88,7 @@ export default function Cabinet() {
           {me.teacherStatus !== "None" && <p>{teacherText[me.teacherStatus]}</p>}
           {(me.teacherStatus === "None" || me.teacherStatus === "Rejected") && (
             <>
-              <p className="muted">Если вы ведёте курсы DEG, подайте заявку — администратор подтвердит.</p>
+              <p className="muted">Если вы ведёте курсы DEG, подайте заявку - администратор подтвердит.</p>
               <button className="btn" onClick={requestTeacher}>
                 Я преподаватель
               </button>

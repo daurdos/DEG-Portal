@@ -1,6 +1,6 @@
 # Боевой запуск портала на сервере (/opt/deg-portal).
 # Образы собирает GitHub Actions и кладёт в ghcr.io; сервер только скачивает и запускает.
-# Секреты — в /opt/deg-portal/.env (создаёт server-setup.sh, в git не попадает).
+# Секреты - в /opt/deg-portal/.env (создаёт server-setup.sh, в git не попадает).
 
 name: deg-portal
 
@@ -29,6 +29,7 @@ services:
       ConnectionStrings__Db: Host=db;Database=degportal;Username=degportal;Password=${POSTGRES_PASSWORD}
       Eds__Url: http://eds:8090
       APP_VERSION: ${APP_VERSION:-latest}
+      APP_RELEASE: ${APP_RELEASE:-}
       ADMIN_IINS: ${ADMIN_IINS:-}
     volumes:
       - backend_keys:/keys

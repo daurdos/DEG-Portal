@@ -25,7 +25,7 @@ const filters: [string, string][] = [
   ["listeners", "Слушатели"],
 ];
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("ru-RU") : "—");
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("ru-RU") : "-");
 
 export default function AdminUsers() {
   const { me } = useAuth();

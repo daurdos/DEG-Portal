@@ -35,7 +35,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.Cookie.SameSite = SameSiteMode.Strict;
         o.ExpireTimeSpan = TimeSpan.FromDays(14);
         o.SlidingExpiration = true;
-        // API: вместо редиректа на страницу входа — коды 401/403
+        // API: вместо редиректа на страницу входа - коды 401/403
         o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
         o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
     });
@@ -56,7 +56,7 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }));
 });
 
-// За обратным прокси (Caddy) — доверяем его заголовкам X-Forwarded-*
+// За обратным прокси (Caddy) - доверяем его заголовкам X-Forwarded-*
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
@@ -89,7 +89,10 @@ app.MapGet("/api/health", async (AppDbContext db, IHttpClientFactory http, Cance
     }
     catch { /* сервис ЭЦП недоступен */ }
 
-    var version = Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev";
+    // Версия для людей (1.N, N - номер выкладки); если не задана - короткий хэш коммита
+    var release = Environment.GetEnvironmentVariable("APP_RELEASE");
+    var commit = Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev";
+    var version = string.IsNullOrWhiteSpace(release) ? commit[..Math.Min(7, commit.Length)] : release;
     var body = new { status = dbOk && edsOk ? "ok" : "degraded", backend = true, db = dbOk, eds = edsOk, version };
     return dbOk && edsOk ? Results.Ok(body) : Results.Json(body, statusCode: 503);
 });

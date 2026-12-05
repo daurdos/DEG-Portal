@@ -28,7 +28,7 @@ public static class MeEndpoints
             return Results.Ok(user.ToDto(ctx.User.ViaEds()));
         });
 
-        // Заявка «Я преподаватель» — только для вошедших по ЭЦП
+        // Заявка «Я преподаватель» - только для вошедших по ЭЦП
         g.MapPost("/teacher-request", async (AppDbContext db, HttpContext ctx) =>
         {
             var user = await ctx.CurrentUserAsync(db);

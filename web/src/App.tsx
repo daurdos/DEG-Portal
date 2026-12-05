@@ -30,7 +30,7 @@ function Shell() {
   const path = usePath();
   const { me, loading, logout } = useAuth();
 
-  // Пароль выдан админом — сначала сменить
+  // Пароль выдан админом - сначала сменить
   useEffect(() => {
     if (me?.mustChangePassword && path !== "/change-password") navigate("/change-password", true);
   }, [me, path]);

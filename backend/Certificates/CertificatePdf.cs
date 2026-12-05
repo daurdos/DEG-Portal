@@ -7,7 +7,7 @@ using QuestPDF.Infrastructure;
 
 namespace DegPortal.Api.Certificates;
 
-/// <summary>PDF сертификата по макету (A4, альбомная, цвета DEG). Язык — язык курса.</summary>
+/// <summary>PDF сертификата по макету (A4, альбомная, цвета DEG). Язык - язык курса.</summary>
 public static class CertificatePdf
 {
     private const string Violet = "#4B00A8";
@@ -56,7 +56,7 @@ public static class CertificatePdf
         var url = $"https://portal.digitalexgroup.kz/verify/{c.Number}";
         var qr = new PngByteQRCode(new QRCodeGenerator().CreateQrCode(url, QRCodeGenerator.ECCLevel.M)).GetGraphic(10);
         var issued = (c.IssuedAt ?? DateTimeOffset.UtcNow).ToOffset(TimeSpan.FromHours(5)).ToString("dd.MM.yyyy");
-        var dates = c.StartDate is { } s && c.EndDate is { } e ? $"{s:dd.MM.yyyy} – {e:dd.MM.yyyy}" : null;
+        var dates = c.StartDate is { } s && c.EndDate is { } e ? $"{s:dd.MM.yyyy} - {e:dd.MM.yyyy}" : null;
 
         // Сначала преподаватели, затем директор
         var ordered = signatures.OrderBy(x => x.Role).ThenBy(x => x.SignedAt).ToList();
@@ -70,7 +70,7 @@ public static class CertificatePdf
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(t => t.FontFamily(Sans).FontSize(11).FontColor(Text));
 
-                // Фирменные полосы слева — на всю высоту страницы
+                // Фирменные полосы слева - на всю высоту страницы
                 page.Background().Row(bars =>
                 {
                     bars.ConstantItem(14).ExtendVertical().Background(Violet);
@@ -110,7 +110,7 @@ public static class CertificatePdf
                     });
                 });
 
-                // Подписи ЭЦП и QR — внизу страницы
+                // Подписи ЭЦП и QR - внизу страницы
                 page.Footer().PaddingLeft(64).PaddingRight(46).PaddingBottom(24).Column(foot =>
                 {
                     foot.Item().Row(bottom =>

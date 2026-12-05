@@ -42,7 +42,7 @@ function call(request: object, timeoutMs = 180_000): Promise<Record<string, unkn
       } catch {
         return;
       }
-      // Приветствие NCALayer с номером версии — пропускаем
+      // Приветствие NCALayer с номером версии - пропускаем
       const result = msg["result"] as Record<string, unknown> | undefined;
       if (result && typeof result === "object" && "version" in result && Object.keys(msg).length === 1) return;
       finish(() => resolve(msg));
@@ -76,7 +76,7 @@ async function signBasics(base64: string): Promise<string> {
   throw new NcaLayerError(`BASICS_FAILED:${code}:${String(resp["details"] ?? resp["message"] ?? "")}`);
 }
 
-/** Старый модуль (kz.gov.pki.knca.commonUtils) — на случай старой версии NCALayer. */
+/** Старый модуль (kz.gov.pki.knca.commonUtils) - на случай старой версии NCALayer. */
 async function signCommonUtils(base64: string, auth: boolean): Promise<string> {
   const resp = await call({
     module: "kz.gov.pki.knca.commonUtils",
@@ -89,7 +89,7 @@ async function signCommonUtils(base64: string, auth: boolean): Promise<string> {
   throw new NcaLayerError(message || "Ошибка NCALayer");
 }
 
-/** Подписать текст ключом ЭЦП. auth=true — ключ аутентификации (для входа). Возвращает CMS (base64). */
+/** Подписать текст ключом ЭЦП. auth=true - ключ аутентификации (для входа). Возвращает CMS (base64). */
 export async function signText(text: string, auth: boolean): Promise<string> {
   const b64 = toBase64(text);
   try {
@@ -103,7 +103,7 @@ export async function signText(text: string, auth: boolean): Promise<string> {
 export function ncaErrorText(e: unknown): string {
   if (e instanceof NcaLayerError) {
     if (e.message === "NCALAYER_NOT_RUNNING")
-      return "Не удалось подключиться к NCALayer. Проверьте, что NCALayer запущен. Если запущен — откройте в этом браузере https://127.0.0.1:13579, нажмите «Дополнительные» → «Перейти на сайт» и попробуйте снова.";
+      return "Не удалось подключиться к NCALayer. Проверьте, что NCALayer запущен. Если запущен - откройте в этом браузере https://127.0.0.1:13579, нажмите «Дополнительные» → «Перейти на сайт» и попробуйте снова.";
     if (e.message === "CANCELLED") return "Подпись отменена.";
     if (e.message.startsWith("BASICS_FAILED")) return "NCALayer вернул ошибку. Обновите NCALayer до последней версии.";
     return e.message;
@@ -114,7 +114,7 @@ export function ncaErrorText(e: unknown): string {
 /**
  * Подписать пачку текстов ключом ПОДПИСИ (не AUTH) с меткой времени НУЦ.
  * Новый NCALayer подписывает всё за одно действие (один ввод пароля).
- * Старый — по одному (пароль спросит для каждого документа).
+ * Старый - по одному (пароль спросит для каждого документа).
  */
 export async function signTexts(texts: string[]): Promise<string[]> {
   const data = texts.map(toBase64);

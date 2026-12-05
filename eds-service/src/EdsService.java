@@ -37,24 +37,24 @@ import kz.gov.pki.reference.KNCAServiceRequestMethod;
 import kz.gov.pki.reference.KalkanHashAlgorithm;
 
 /**
- * Сервис проверки ЭЦП НУЦ РК (KalkanCrypt). Ключи пользователей сюда не попадают —
+ * Сервис проверки ЭЦП НУЦ РК (KalkanCrypt). Ключи пользователей сюда не попадают -
  * подписи делаются в браузере через NCALayer, здесь только проверка.
  *
  * GET  /health → {"status":"ok","kalkan":true,"testMode":false}
  * POST /verify  {"cms":base64,"data":base64,"purpose":"auth"|"sign"|"recheck"}
- *      auth    — вход: ключ аутентификации, срок, цепочка, OCSP
- *      sign    — подписание документа: ключ подписи (nonRepudiation), срок, цепочка, OCSP
- *      recheck — повторная проверка ранее принятой подписи (страница проверки сертификата):
+ *      auth    - вход: ключ аутентификации, срок, цепочка, OCSP
+ *      sign    - подписание документа: ключ подписи (nonRepudiation), срок, цепочка, OCSP
+ *      recheck - повторная проверка ранее принятой подписи (страница проверки сертификата):
  *                подпись и цепочка, срок и OCSP не проверяются (ключ мог истечь позже)
  *      → {"valid":true,"iin":"…","fullName":"…","bin":"…","organizationName":"…",
  *         "notAfter":"…","serial":"…","error":null}
  *
  * Проверяется: подпись и что подписаны именно эти данные; срок сертификата;
- * назначение ключа (для входа — AUTH); цепочка до корня НУЦ; статус по OCSP.
+ * назначение ключа (для входа - AUTH); цепочка до корня НУЦ; статус по OCSP.
  *
  * Переменные окружения:
- *   EDS_TEST_MODE=true  — доверять тестовому НУЦ (cacerts_test.jks), OCSP не проверять
- *   EDS_OCSP_URL        — адрес OCSP (по умолчанию http://ocsp.pki.gov.kz)
+ *   EDS_TEST_MODE=true  - доверять тестовому НУЦ (cacerts_test.jks), OCSP не проверять
+ *   EDS_OCSP_URL        - адрес OCSP (по умолчанию http://ocsp.pki.gov.kz)
  */
 public class EdsService {
     static final String OID_CLIENT_AUTH = "1.3.6.1.5.5.7.3.2";

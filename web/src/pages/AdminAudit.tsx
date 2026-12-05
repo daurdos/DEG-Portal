@@ -59,7 +59,7 @@ export default function AdminAudit() {
           {rows.map((r) => (
             <tr key={r.id}>
               <td className="small nowrap">{new Date(r.at).toLocaleString("ru-RU")}</td>
-              <td>{r.actorName ?? "—"}</td>
+              <td>{r.actorName ?? "-"}</td>
               <td>{actions[r.action] ?? r.action}</td>
               <td className="small">{r.details}</td>
               <td className="small muted">{r.ip}</td>

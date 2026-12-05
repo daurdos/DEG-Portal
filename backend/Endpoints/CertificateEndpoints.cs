@@ -64,7 +64,7 @@ public static class CertificateEndpoints
                 return await next(ctx);
             });
 
-        // Сколько сертификатов ждут моей подписи — по курсам и ролям
+        // Сколько сертификатов ждут моей подписи - по курсам и ролям
         sign.MapGet("/pending", async (AppDbContext db, HttpContext ctx) =>
         {
             var me = (User)ctx.Items["user"]!;
@@ -122,7 +122,7 @@ public static class CertificateEndpoints
             var items = req.Items ?? [];
             if (items.Count == 0) return AuthEndpoints.Bad("Нечего подписывать");
             if (items.Count > 200) return AuthEndpoints.Bad("Не больше 200 сертификатов за раз");
-            var orgBin = cfg["DEG_BIN"]; // если задан — директор должен подписывать ключом именно этой организации
+            var orgBin = cfg["DEG_BIN"]; // если задан - директор должен подписывать ключом именно этой организации
 
             var results = new List<object>();
             foreach (var item in items)
@@ -139,7 +139,7 @@ public static class CertificateEndpoints
                 {
                     var v = await eds.VerifyAsync(item.Cms!, c!.DataText, ctx.RequestAborted, purpose: "sign");
                     if (!v.Valid) error = v.Error ?? "Подпись не прошла проверку";
-                    else if (v.Iin != me.Iin) error = "Подпись сделана чужим ключом — нужен ваш ключ ЭЦП";
+                    else if (v.Iin != me.Iin) error = "Подпись сделана чужим ключом - нужен ваш ключ ЭЦП";
                     // Суперадмин может подписать за директора и личным ключом (решение владельца)
                     else if (req.Role == SignerRole.Director && v.Bin is null && !me.IsAdmin)
                         error = "Директор подписывает ключом юридического лица (с БИН)";
@@ -180,7 +180,7 @@ public static class CertificateEndpoints
 
         // ================= Публичная проверка =================
 
-        // Какие бывают номера — подсказка на странице проверки (примеры по курсам)
+        // Какие бывают номера - подсказка на странице проверки (примеры по курсам)
         app.MapGet("/api/verify/formats", async (AppDbContext db) =>
         {
             var list = await db.Certificates.AsNoTracking()
@@ -216,7 +216,7 @@ public static class CertificateEndpoints
             });
         });
 
-        // Старые сертификаты без номера — проверка по полному ФИО (точное совпадение)
+        // Старые сертификаты без номера - проверка по полному ФИО (точное совпадение)
         app.MapGet("/api/verify/by-name", async (string? fullName, AppDbContext db) =>
         {
             var key = CertificateService.NameKey(fullName ?? "");
@@ -304,7 +304,7 @@ public static class CertificateEndpoints
             return Results.File(pdf, "application/pdf", $"{c.Number}.pdf");
         }).RequireAuthorization();
 
-        // Образец PDF с выдуманными данными — посмотреть макет на любом языке
+        // Образец PDF с выдуманными данными - посмотреть макет на любом языке
         app.MapGet("/api/certificates/sample.pdf", (string? lang) =>
         {
             var language = lang is "kk" or "en" ? lang : "ru";
@@ -361,7 +361,7 @@ public static class CertificateEndpoints
             }
             var list = await query.OrderByDescending(c => c.CreatedAt).Take(1000).ToListAsync();
 
-            // для черновиков — кого ещё ждём
+            // для черновиков - кого ещё ждём
             var teacherNames = await db.CourseTeachers.AsNoTracking().Include(t => t.User)
                 .Select(t => new { t.CourseId, t.UserId, t.User!.FullName }).ToListAsync();
             return Results.Ok(list.Select(c => new
@@ -383,7 +383,7 @@ public static class CertificateEndpoints
             var c = await db.Certificates.FindAsync(id);
             if (c is null) return Results.NotFound();
             if (c.Status == CertificateStatus.Revoked) return AuthEndpoints.Bad("Уже отозван");
-            if (c.Status == CertificateStatus.Draft) return AuthEndpoints.Bad("Черновик нельзя отозвать — смените статус слушателя");
+            if (c.Status == CertificateStatus.Draft) return AuthEndpoints.Bad("Черновик нельзя отозвать - смените статус слушателя");
             var reason = req.Reason?.Trim();
             if (string.IsNullOrEmpty(reason)) return AuthEndpoints.Bad("Укажите причину отзыва");
             c.Status = CertificateStatus.Revoked;
@@ -394,7 +394,7 @@ public static class CertificateEndpoints
             return Results.Ok();
         });
 
-        // Исторические сертификаты (выданы до запуска системы) — без ЭЦП
+        // Исторические сертификаты (выданы до запуска системы) - без ЭЦП
         admin.MapPost("/historical", async (HistoricalRequest req, AppDbContext db, HttpContext ctx) =>
         {
             var adminUser = (User)ctx.Items["admin"]!;
@@ -406,7 +406,7 @@ public static class CertificateEndpoints
             {
                 var it = items[i];
                 var line = $"Строка {i + 1}";
-                // Номер может отсутствовать (старые сертификаты) — тогда проверка только по ФИО
+                // Номер может отсутствовать (старые сертификаты) - тогда проверка только по ФИО
                 if (!string.IsNullOrWhiteSpace(it.Number) && !numbers.Add(it.Number.Trim())) errors.Add($"{line}: номер повторяется");
                 if (string.IsNullOrWhiteSpace(it.FullName)) errors.Add($"{line}: нет ФИО");
                 if (string.IsNullOrWhiteSpace(it.CourseTitle)) errors.Add($"{line}: нет названия курса");
@@ -452,7 +452,7 @@ public static class CertificateEndpoints
 
     /// <summary>
     /// Поиск по номеру без строгости: регистр, пробелы, дефис и ведущие нули не важны
-    /// (dte21, DTE-021, DTE 0021 — один и тот же номер).
+    /// (dte21, DTE-021, DTE 0021 - один и тот же номер).
     /// </summary>
     private static async Task<Certificate?> FindByNumberAsync(AppDbContext db, string raw)
     {

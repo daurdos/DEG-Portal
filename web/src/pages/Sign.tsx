@@ -61,7 +61,7 @@ export default function Sign() {
         {pending?.map((p) => (
           <button key={`${p.role}-${p.courseId}`} className="card course-card text-left" onClick={() => setSelected(p)}>
             <div className="muted small">
-              {p.courseIndex ?? "—"} · подписываю как: {roleRu[p.role].toLowerCase()}
+              {p.courseIndex ?? "-"} · подписываю как: {roleRu[p.role].toLowerCase()}
             </div>
             <h2>{p.courseTitle}</h2>
             <div>
@@ -203,7 +203,7 @@ function SignCourse({ pc, onBack }: { pc: PendingCourse; onBack: () => void }) {
                     <b>{d.fullName}</b>
                   </td>
                   <td className="small nowrap">{d.number}</td>
-                  <td className="small">{d.signedBy.length ? d.signedBy.join(", ") : "—"}</td>
+                  <td className="small">{d.signedBy.length ? d.signedBy.join(", ") : "-"}</td>
                   <td>
                     <button className="link-button small" onClick={() => setPreview(preview?.id === d.id ? null : d)}>
                       Что подписываю

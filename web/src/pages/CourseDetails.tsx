@@ -46,7 +46,7 @@ export default function CourseDetails({ id }: { id: string }) {
       </p>
       <div className="muted">{c.index}</div>
       <h1>{c.title}</h1>
-      {!c.isPublished && <p className="notice">Курс не опубликован — его видят только администратор и преподаватели.</p>}
+      {!c.isPublished && <p className="notice">Курс не опубликован - его видят только администратор и преподаватели.</p>}
 
       <div className="card">
         <dl className="props">

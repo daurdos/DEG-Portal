@@ -66,6 +66,24 @@ public static class CourseEndpoints
             return Results.Ok(courses.Select(c => CourseSummary(c, mine.GetValueOrDefault(c.Id))));
         });
 
+        // Архив: курсы, проведённые до запуска портала (по историческим сертификатам)
+        app.MapGet("/api/courses/archive", async (AppDbContext db) =>
+        {
+            var rows = await db.Certificates.AsNoTracking()
+                .Where(c => c.Status == CertificateStatus.Historical)
+                .GroupBy(c => new { c.CourseTitle, c.StartDate, c.EndDate })
+                .Select(g => new { g.Key.CourseTitle, g.Key.StartDate, g.Key.EndDate, hours = g.Max(x => x.Hours), graduates = g.Count() })
+                .ToListAsync();
+            return Results.Ok(rows.OrderByDescending(r => r.StartDate).Select(r => new
+            {
+                title = r.CourseTitle,
+                r.StartDate,
+                r.EndDate,
+                r.hours,
+                r.graduates,
+            }));
+        });
+
         app.MapGet("/api/courses/{id:guid}", async (Guid id, AppDbContext db, HttpContext ctx) =>
         {
             var me = await ctx.CurrentUserAsync(db);
@@ -106,7 +124,7 @@ public static class CourseEndpoints
             if (me is null) return Results.Unauthorized();
             var en = await db.Enrollments.Include(e => e.Course).FirstOrDefaultAsync(e => e.CourseId == id && e.UserId == me.Id);
             if (en is null) return Results.NotFound();
-            if (en.Status != EnrollmentStatus.Applied) return AuthEndpoints.Bad("Вы уже зачислены — для отмены обратитесь к администратору");
+            if (en.Status != EnrollmentStatus.Applied) return AuthEndpoints.Bad("Вы уже зачислены - для отмены обратитесь к администратору");
             db.Enrollments.Remove(en);
             Audit.Add(db, ctx, me, "enrollment.cancelled", "course", en.Course!.Index, en.Course.Title);
             await db.SaveChangesAsync();
@@ -261,7 +279,7 @@ public static class CourseEndpoints
             var c = await db.Courses.FindAsync(id);
             if (c is null) return Results.NotFound();
             if (await db.Enrollments.AnyAsync(e => e.CourseId == id))
-                return AuthEndpoints.Bad("На курс уже записались — удалить нельзя. Снимите курс с публикации.");
+                return AuthEndpoints.Bad("На курс уже записались - удалить нельзя. Снимите курс с публикации.");
             db.Courses.Remove(c);
             Audit.Add(db, ctx, adminUser, "course.deleted", "course", c.Index, c.Title);
             await db.SaveChangesAsync();
@@ -283,7 +301,7 @@ public static class CourseEndpoints
             Audit.Add(db, ctx, adminUser, "course.teachers", "course", c.Index, string.Join(", ", teachers.Select(t => t.FullName)));
             await db.SaveChangesAsync();
 
-            // Состав преподавателей поменялся — возможно, у каких-то черновиков теперь собраны все подписи
+            // Состав преподавателей поменялся - возможно, у каких-то черновиков теперь собраны все подписи
             var drafts = await db.Certificates.Include(x => x.Signatures)
                 .Where(x => x.CourseId == c.Id && x.Status == CertificateStatus.Draft).ToListAsync();
             foreach (var d in drafts) await CertificateService.TryIssueAsync(db, ctx, adminUser, d);
@@ -298,7 +316,7 @@ public static class CourseEndpoints
             return Results.Ok(list.Select(EnrollmentRow));
         });
 
-        // Выгрузка списка слушателей курса — CSV, открывается в Excel
+        // Выгрузка списка слушателей курса - CSV, открывается в Excel
         admin.MapGet("/courses/{id:guid}/enrollments.csv", async (Guid id, AppDbContext db) =>
         {
             var c = await db.Courses.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);

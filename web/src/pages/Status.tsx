@@ -33,7 +33,7 @@ export default function Status() {
             </li>
           ))}
         </ul>
-        {health && <p className="muted small">Версия: {health.version.slice(0, 7)}</p>}
+        {health && <p className="muted small">Версия: {health.version}</p>}
       </div>
     </section>
   );

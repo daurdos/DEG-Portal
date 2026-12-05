@@ -6,7 +6,7 @@ namespace DegPortal.Api.Data;
 /// <summary>
 /// Простые SQL-миграции: файлы Data/Sql/NNN_*.sql (встроены в сборку)
 /// применяются по порядку один раз; применённые пишутся в "__Migrations".
-/// Каждый файл — в своей транзакции; одновременный запуск защищён advisory lock.
+/// Каждый файл - в своей транзакции; одновременный запуск защищён advisory lock.
 /// </summary>
 public static class Migrator
 {

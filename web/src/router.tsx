@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
-// Маленький роутер на History API — без внешних библиотек.
+// Маленький роутер на History API - без внешних библиотек.
 
 const listeners = new Set<() => void>();
 

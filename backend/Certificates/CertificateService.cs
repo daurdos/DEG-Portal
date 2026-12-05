@@ -14,7 +14,7 @@ public static class CertificateService
 {
     private static readonly JsonSerializerOptions DataJson = new()
     {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // кириллица без \\u-кодов — текст читаем глазами
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // кириллица без \\u-кодов - текст читаем глазами
         WriteIndented = false,
     };
 
@@ -78,13 +78,13 @@ public static class CertificateService
         }
         else if (cert is { Status: CertificateStatus.Draft } && cert.Signatures.Count == 0)
         {
-            // Итог отменили до первой подписи — черновик больше не нужен
+            // Итог отменили до первой подписи - черновик больше не нужен
             db.Certificates.Remove(cert);
             Audit.Add(db, ctx, actor, "certificate.draft_removed", "certificate", cert.Number, cert.FullName);
         }
     }
 
-    /// <summary>ФИО поменяли — обновить черновики, которые ещё никто не подписал.</summary>
+    /// <summary>ФИО поменяли - обновить черновики, которые ещё никто не подписал.</summary>
     public static async Task UpdateUnsignedNamesAsync(AppDbContext db, Guid userId, string fullName)
     {
         var drafts = await db.Certificates.Include(c => c.Signatures)
@@ -97,7 +97,7 @@ public static class CertificateService
         }
     }
 
-    /// <summary>Какие подписи ещё нужны. Преподаватели — текущий состав курса.</summary>
+    /// <summary>Какие подписи ещё нужны. Преподаватели - текущий состав курса.</summary>
     public static async Task<(List<Guid> missingTeachers, bool missingDirector)> MissingAsync(AppDbContext db, Certificate c)
     {
         var teacherIds = c.CourseId is null
@@ -109,7 +109,7 @@ public static class CertificateService
         return (missingTeachers, missingDirector);
     }
 
-    /// <summary>Если собраны все подписи — сертификат становится действительным.</summary>
+    /// <summary>Если собраны все подписи - сертификат становится действительным.</summary>
     public static async Task<bool> TryIssueAsync(AppDbContext db, HttpContext ctx, User? actor, Certificate c)
     {
         if (c.Status != CertificateStatus.Draft) return false;

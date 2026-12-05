@@ -15,7 +15,7 @@ public static class AuthHelpers
 {
     public const string ClaimEds = "eds";
 
-    /// <summary>Выдать сессионную cookie. viaEds — вход был по ЭЦП.</summary>
+    /// <summary>Выдать сессионную cookie. viaEds - вход был по ЭЦП.</summary>
     public static Task SignInAsync(HttpContext ctx, User user, bool viaEds)
     {
         var claims = new List<Claim>

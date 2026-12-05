@@ -21,7 +21,7 @@ public class User
 
     public string? Email { get; set; }
     public string? PasswordHash { get; set; }
-    /// <summary>Пароль выдан админом — при входе обязан сменить.</summary>
+    /// <summary>Пароль выдан админом - при входе обязан сменить.</summary>
     public bool MustChangePassword { get; set; }
 
     public string? Iin { get; set; }
@@ -118,7 +118,7 @@ public class Enrollment
 public enum CertificateStatus
 {
     Draft = 0,      // подготовлен, собираются подписи
-    Valid = 1,      // все подписи есть — действителен
+    Valid = 1,      // все подписи есть - действителен
     Revoked = 2,    // отозван
     Historical = 3, // выдан до запуска системы, без ЭЦП
 }
@@ -126,7 +126,7 @@ public enum CertificateStatus
 /// <summary>
 /// Сертификат. Данные курса и ФИО копируются в момент подготовки, чтобы
 /// подписанный документ не менялся, если потом поменяют курс или профиль.
-/// DataText — ровно тот текст, который подписывают преподаватели и директор.
+/// DataText - ровно тот текст, который подписывают преподаватели и директор.
 /// </summary>
 public class Certificate
 {
@@ -144,7 +144,7 @@ public class Certificate
     public string Language { get; set; } = "ru";
     public CertificateStatus Status { get; set; }
     public string DataText { get; set; } = "";
-    /// <summary>Номер напечатан на сертификате. false — старый сертификат без номера (номер внутренний, проверка по ФИО).</summary>
+    /// <summary>Номер напечатан на сертификате. false - старый сертификат без номера (номер внутренний, проверка по ФИО).</summary>
     public bool HasPrintedNumber { get; set; } = true;
     /// <summary>ФИО для поиска: строчные буквы, ё→е, одинарные пробелы.</summary>
     public string? NameKey { get; set; }

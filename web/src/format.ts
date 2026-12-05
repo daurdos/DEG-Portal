@@ -60,13 +60,14 @@ export function fmtDate(d: string | null): string {
 }
 
 export function fmtDates(start: string | null, end: string | null): string {
-  if (start && end) return `${fmtDate(start)} – ${fmtDate(end)}`;
+  if (start && end && start === end) return fmtDate(start);
+  if (start && end) return `${fmtDate(start)} - ${fmtDate(end)}`;
   if (start) return `с ${fmtDate(start)}`;
   return "даты уточняются";
 }
 
 export function fmtDateTime(d: string | null): string {
-  return d ? new Date(d).toLocaleString("ru-RU") : "—";
+  return d ? new Date(d).toLocaleString("ru-RU") : "-";
 }
 
 export function fmtPrice(p: number | null): string {

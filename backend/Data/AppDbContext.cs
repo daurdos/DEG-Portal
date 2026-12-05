@@ -4,7 +4,7 @@ namespace DegPortal.Api.Data;
 
 /// <summary>
 /// База портала. Схема создаётся SQL-миграциями из Data/Sql (см. Migrator),
-/// здесь — только отображение таблиц на классы. Имена таблиц и колонок
+/// здесь - только отображение таблиц на классы. Имена таблиц и колонок
 /// в SQL пишутся в кавычках ровно как здесь.
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)

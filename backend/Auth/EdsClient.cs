@@ -25,7 +25,7 @@ public record EdsVerifyResult(
 /// </summary>
 public class EdsClient(HttpClient http, ILogger<EdsClient> log)
 {
-    /// <param name="purpose">auth — вход; sign — подписание документа; recheck — повторная проверка принятой подписи</param>
+    /// <param name="purpose">auth - вход; sign - подписание документа; recheck - повторная проверка принятой подписи</param>
     public async Task<EdsVerifyResult> VerifyAsync(string cmsBase64, string signedText, CancellationToken ct, string purpose = "auth")
     {
         var payload = new

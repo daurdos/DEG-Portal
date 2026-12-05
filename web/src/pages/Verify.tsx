@@ -38,7 +38,7 @@ type ByNameResult = {
   revokeReason: string | null;
 };
 
-const years = (a: number | null, b: number | null) => (a && b && a !== b ? `${a}–${b}` : `${a ?? b ?? ""}`);
+const years = (a: number | null, b: number | null) => (a && b && a !== b ? `${a}-${b}` : `${a ?? b ?? ""}`);
 
 export function VerifyForm() {
   const [number, setNumber] = useState("");
@@ -102,7 +102,7 @@ export function VerifyForm() {
         <form className="card form" onSubmit={searchName}>
           <h2>На сертификате нет номера?</h2>
           <p className="hint">
-            У сертификатов {years(formats.withoutNumber.yearFrom, formats.withoutNumber.yearTo)} года номера нет — их
+            У сертификатов {years(formats.withoutNumber.yearFrom, formats.withoutNumber.yearTo)} года номера нет - их
             проверяют по ФИО. Введите ФИО полностью, как в сертификате.
           </p>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Фамилия Имя Отчество" required />
@@ -118,7 +118,7 @@ export function VerifyForm() {
             <div key={i} className={`verdict ${r.status === "Revoked" ? "bad" : "ok"}`}>
               <b>{r.status === "Revoked" ? "✗ Сертификат отозван" : "✓ Сертификат есть в реестре"}</b>
               <div>
-                {r.fullName} — «{r.courseTitle}»
+                {r.fullName} - «{r.courseTitle}»
                 {r.hours > 0 && `, ${r.hours} ч`}, {fmtDates(r.startDate, r.endDate)}
               </div>
               {r.revokeReason && <div>Причина: {r.revokeReason}</div>}
@@ -205,7 +205,7 @@ export function VerifyResultPage({ number }: { number: string }) {
           <dt>Язык</dt>
           <dd>{languageRu[r.language] ?? r.language}</dd>
           <dt>Дата выдачи</dt>
-          <dd>{r.issuedAt ? fmtDateTime(r.issuedAt) : r.issueDate ? fmtDate(r.issueDate) : "—"}</dd>
+          <dd>{r.issuedAt ? fmtDateTime(r.issuedAt) : r.issueDate ? fmtDate(r.issueDate) : "-"}</dd>
         </dl>
       </div>
 

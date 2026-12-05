@@ -81,7 +81,7 @@ public static class AdminEndpoints
             var user = await db.Users.FindAsync(id);
             if (user is null) return Results.NotFound();
             if (user.Iin is null && (req.IsAdmin == true || req.IsDirector == true))
-                return AuthEndpoints.Bad("Роли сотрудников — только для входящих по ЭЦП");
+                return AuthEndpoints.Bad("Роли сотрудников - только для входящих по ЭЦП");
             if (user.Id == admin.Id && req.IsAdmin == false)
                 return AuthEndpoints.Bad("Нельзя снять права администратора с самого себя");
 
