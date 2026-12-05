@@ -29,6 +29,9 @@ services:
       ConnectionStrings__Db: Host=db;Database=degportal;Username=degportal;Password=${POSTGRES_PASSWORD}
       Eds__Url: http://eds:8090
       APP_VERSION: ${APP_VERSION:-latest}
+      ADMIN_IINS: ${ADMIN_IINS:-}
+    volumes:
+      - backend_keys:/keys
     depends_on:
       db:
         condition: service_healthy
@@ -37,6 +40,8 @@ services:
   eds:
     image: ghcr.io/daurdos/deg-portal-eds:${APP_VERSION:-latest}
     restart: unless-stopped
+    environment:
+      EDS_TEST_MODE: ${EDS_TEST_MODE:-false}
     mem_limit: 256m
 
   db:
@@ -69,6 +74,7 @@ services:
     mem_limit: 256m
 
 volumes:
+  backend_keys:
   caddy_data:
   caddy_config:
   db_data:

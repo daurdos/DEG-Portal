@@ -1,66 +1,114 @@
-import { useEffect, useState } from "react";
-
-type Health = {
-  status: "ok" | "degraded";
-  backend: boolean;
-  db: boolean;
-  eds: boolean;
-  version: string;
-};
-
-type Check = { label: string; ok: boolean | null };
+import { useEffect } from "react";
+import { AuthProvider, useAuth } from "./auth";
+import { Link, navigate, usePath } from "./router";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Cabinet from "./pages/Cabinet";
+import ChangePassword from "./pages/ChangePassword";
+import AdminUsers from "./pages/AdminUsers";
+import AdminAudit from "./pages/AdminAudit";
+import Status from "./pages/Status";
+import Consent from "./pages/Consent";
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [failed, setFailed] = useState(false);
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
+  );
+}
 
+function Shell() {
+  const path = usePath();
+  const { me, loading, logout } = useAuth();
+
+  // Пароль выдан админом — сначала сменить
   useEffect(() => {
-    fetch("/api/health")
-      .then((r) => r.json() as Promise<Health>)
-      .then(setHealth)
-      .catch(() => setFailed(true));
-  }, []);
+    if (me?.mustChangePassword && path !== "/change-password") navigate("/change-password", true);
+  }, [me, path]);
 
-  const checks: Check[] = [
-    { label: "Сайт", ok: true },
-    { label: "Сервер приложений", ok: failed ? false : health ? health.backend : null },
-    { label: "База данных", ok: failed ? false : health ? health.db : null },
-    { label: "Сервис ЭЦП", ok: failed ? false : health ? health.eds : null },
-  ];
+  const isAdmin = !!me?.isAdmin && me.viaEds;
 
   return (
     <div className="page">
       <header className="header">
-        <div className="logo">
+        <Link to="/" className="logo">
           <span className="logo-mark">DEG</span>
           <span className="logo-sub">Digital experts group</span>
-        </div>
+        </Link>
+        <nav className="nav">
+          {isAdmin && (
+            <>
+              <Link to="/admin/users">Пользователи</Link>
+              <Link to="/admin/audit">Журнал</Link>
+            </>
+          )}
+          {!loading && me && (
+            <>
+              <Link to="/cabinet" className="nav-user">
+                {me.fullName}
+              </Link>
+              <button
+                className="link-button"
+                onClick={async () => {
+                  await logout();
+                  navigate("/");
+                }}
+              >
+                Выйти
+              </button>
+            </>
+          )}
+          {!loading && !me && (
+            <>
+              <Link to="/login">Войти</Link>
+              <Link to="/register" className="btn btn-small">
+                Регистрация
+              </Link>
+            </>
+          )}
+        </nav>
       </header>
 
-      <main className="main">
-        <h1>Портал Digital Experts Group</h1>
-        <p className="lead">
-          Регистрация на курсы и сертификаты с подписью ЭЦП. Портал в разработке.
-        </p>
+      <main className="main">{loading ? <p className="muted">Загрузка…</p> : <Route path={path} />}</main>
 
-        <section className="card">
-          <h2>Состояние системы</h2>
-          <ul className="checks">
-            {checks.map((c) => (
-              <li key={c.label}>
-                <span className={`dot ${c.ok === null ? "wait" : c.ok ? "ok" : "bad"}`} />
-                {c.label}
-                <span className="state">
-                  {c.ok === null ? "проверяю…" : c.ok ? "работает" : "недоступен"}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {health && <p className="version">Версия: {health.version}</p>}
-        </section>
-      </main>
-
-      <footer className="footer">© Digital Experts Group · digitalexgroup.kz</footer>
+      <footer className="footer">
+        © Digital Experts Group · digitalexgroup.kz · <Link to="/consent">Обработка персональных данных</Link> ·{" "}
+        <Link to="/status">Состояние системы</Link>
+      </footer>
     </div>
   );
+}
+
+function Route({ path }: { path: string }) {
+  switch (path) {
+    case "/":
+      return <Home />;
+    case "/login":
+      return <Login />;
+    case "/register":
+      return <Register />;
+    case "/cabinet":
+      return <Cabinet />;
+    case "/change-password":
+      return <ChangePassword />;
+    case "/admin/users":
+      return <AdminUsers />;
+    case "/admin/audit":
+      return <AdminAudit />;
+    case "/status":
+      return <Status />;
+    case "/consent":
+      return <Consent />;
+    default:
+      return (
+        <section>
+          <h1>Страница не найдена</h1>
+          <p>
+            <Link to="/">На главную</Link>
+          </p>
+        </section>
+      );
+  }
 }

@@ -4,6 +4,7 @@
 # Нужные секреты репозитория (Settings → Secrets and variables → Actions):
 #   DEPLOY_HOST     — IP сервера
 #   DEPLOY_SSH_KEY  — закрытый ключ выкладки (deploy_key)
+#   ADMIN_IINS      — ИИН суперадминов через запятую (вход по ЭЦП даёт права админа)
 
 name: Build and deploy
 
@@ -88,11 +89,14 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
           APP_VERSION: ${{ github.sha }}
+          ADMIN_IINS: ${{ secrets.ADMIN_IINS }}
         run: |
-          ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" bash -s -- "$APP_VERSION" "$GHCR_USER" <<EOF
+          ssh -i ~/.ssh/deploy_key deploy@"$DEPLOY_HOST" bash -s -- "$APP_VERSION" "$GHCR_USER" "$ADMIN_IINS" <<EOF
           set -euo pipefail
           cd /opt/deg-portal
-          sed -i "s/^APP_VERSION=.*/APP_VERSION=\$1/" .env
+          set_env() { if grep -q "^\$1=" .env; then sed -i "s/^\$1=.*/\$1=\$2/" .env; else echo "\$1=\$2" >> .env; fi; }
+          set_env APP_VERSION "\$1"
+          set_env ADMIN_IINS "\${3:-}"
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "\$2" --password-stdin
           docker compose pull
           docker logout ghcr.io

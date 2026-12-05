@@ -1,4 +1,10 @@
+using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using DegPortal.Api.Auth;
 using DegPortal.Api.Data;
+using DegPortal.Api.Endpoints;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,10 +15,39 @@ var connectionString = builder.Configuration.GetConnectionString("Db")
 var edsUrl = builder.Configuration["Eds:Url"] ?? "http://eds:8090";
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
-builder.Services.AddHttpClient("eds", c =>
+builder.Services.AddHttpClient("eds", c => { c.BaseAddress = new Uri(edsUrl); c.Timeout = TimeSpan.FromSeconds(5); });
+builder.Services.AddHttpClient<EdsClient>(c => { c.BaseAddress = new Uri(edsUrl); c.Timeout = TimeSpan.FromSeconds(30); });
+
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// Ключи шифрования cookie храним на томе, чтобы сессии переживали перезапуск
+var keysDir = builder.Configuration["DataProtection:KeysDir"] ?? "/keys";
+builder.Services.AddDataProtection()
+    .SetApplicationName("deg-portal")
+    .PersistKeysToFileSystem(new DirectoryInfo(keysDir));
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.Cookie.Name = "deg_session";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        o.Cookie.SameSite = SameSiteMode.Strict;
+        o.ExpireTimeSpan = TimeSpan.FromDays(14);
+        o.SlidingExpiration = true;
+        // API: вместо редиректа на страницу входа — коды 401/403
+        o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
+        o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = 403; return Task.CompletedTask; };
+    });
+builder.Services.AddAuthorization();
+
+// Защита от подбора паролей: не больше 10 попыток входа в минуту с одного адреса
+builder.Services.AddRateLimiter(o =>
 {
-    c.BaseAddress = new Uri(edsUrl);
-    c.Timeout = TimeSpan.FromSeconds(5);
+    o.RejectionStatusCode = 429;
+    o.AddPolicy("auth", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 });
 
 // За обратным прокси (Caddy) — доверяем его заголовкам X-Forwarded-*
@@ -27,7 +62,12 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 
 var app = builder.Build();
 
+await Migrator.RunAsync(connectionString, app.Logger);
+
 app.UseForwardedHeaders();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Проверка, что все части системы живы: бэкенд, база, сервис ЭЦП.
 app.MapGet("/api/health", async (AppDbContext db, IHttpClientFactory http, CancellationToken ct) =>
@@ -47,5 +87,9 @@ app.MapGet("/api/health", async (AppDbContext db, IHttpClientFactory http, Cance
     var body = new { status = dbOk && edsOk ? "ok" : "degraded", backend = true, db = dbOk, eds = edsOk, version };
     return dbOk && edsOk ? Results.Ok(body) : Results.Json(body, statusCode: 503);
 });
+
+app.MapAuth();
+app.MapMe();
+app.MapAdmin();
 
 app.Run();

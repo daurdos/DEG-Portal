@@ -8,6 +8,8 @@ RUN dotnet publish -c Release -o /app --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
+# Папка для ключей шифрования сессий (на неё монтируется том)
+RUN mkdir -p /keys && chown app:app /keys
 ENV ASPNETCORE_URLS=http://+:8080 \
     DOTNET_GCHeapHardLimit=0xC800000 \
     DOTNET_TieredPGO=0
