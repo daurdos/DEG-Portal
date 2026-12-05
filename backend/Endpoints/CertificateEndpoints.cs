@@ -244,6 +244,37 @@ public static class CertificateEndpoints
             return Results.File(pdf, "application/pdf", $"{c.Number}.pdf");
         }).RequireAuthorization();
 
+        // Образец PDF с выдуманными данными — посмотреть макет на любом языке
+        app.MapGet("/api/certificates/sample.pdf", (string? lang) =>
+        {
+            var language = lang is "kk" or "en" ? lang : "ru";
+            var c = new Certificate
+            {
+                Number = "DEG-2027-0001-0017",
+                FullName = language == "en" ? "Aigerim Akhmetova" : "Ахметова Айгерим Сериковна",
+                CourseTitle = language switch
+                {
+                    "kk" => "Педагог жұмысындағы цифрлық құралдар",
+                    "en" => "Digital tools in teaching",
+                    _ => "Цифровые инструменты в работе педагога",
+                },
+                CourseIndex = "DEG-2027-0001",
+                Hours = 72,
+                StartDate = new DateOnly(2027, 2, 3),
+                EndDate = new DateOnly(2027, 3, 14),
+                Language = language,
+                Status = CertificateStatus.Valid,
+                IssuedAt = new DateTimeOffset(2027, 3, 15, 10, 0, 0, TimeSpan.FromHours(5)),
+            };
+            var sigs = new List<CertificateSignature>
+            {
+                new() { Role = SignerRole.Teacher, SignerName = "Иванов Алексей Петрович", SignerIin = "000000000000", Cms = "", CertSerial = "", SignedAt = c.IssuedAt.Value.AddDays(-1) },
+                new() { Role = SignerRole.Teacher, SignerName = "Сапарова Динара Каировна", SignerIin = "000000000000", Cms = "", CertSerial = "", SignedAt = c.IssuedAt.Value.AddDays(-1) },
+                new() { Role = SignerRole.Director, SignerName = "Генеральный директор (образец)", SignerIin = "000000000000", SignerBin = "000000000000", Cms = "", CertSerial = "", SignedAt = c.IssuedAt.Value },
+            };
+            return Results.File(CertificatePdf.Generate(c, sigs), "application/pdf", $"obrazec-{language}.pdf");
+        }).RequireRateLimiting("verify");
+
         // ================= Админ =================
 
         var admin = app.MapGroup("/api/admin/certificates").RequireAuthorization()
