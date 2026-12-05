@@ -102,8 +102,8 @@ public class EdsService {
 
     static Map<String, Object> verify(String cmsB64, String dataB64, String purpose) throws Exception {
         if (cmsB64.isEmpty() || dataB64.isEmpty()) return err("Нет подписи или данных");
-        byte[] cms = Base64.getDecoder().decode(cmsB64.replaceAll("\\s", ""));
-        byte[] data = Base64.getDecoder().decode(dataB64);
+        byte[] cms = decodeB64(cmsB64);
+        byte[] data = decodeB64(dataB64);
 
         // 1. Подпись и подписанные данные
         CMSSignedData sd;
@@ -180,6 +180,13 @@ public class EdsService {
         r.put("serial", cert.getSerialNumber().toString(16));
         r.put("error", null);
         return r;
+    }
+
+    /** Base64 в любом виде: PEM («-----BEGIN CMS-----»), с переносами строк, url-safe. */
+    static byte[] decodeB64(String s) {
+        String body = s.replaceAll("-----(BEGIN|END)[^-]*-----", "").replaceAll("\\s", "");
+        if (body.indexOf('-') >= 0 || body.indexOf('_') >= 0) return Base64.getUrlDecoder().decode(body);
+        return Base64.getDecoder().decode(body);
     }
 
     static X509Certificate findIssuer(X509Certificate cert, List<X509Certificate> candidates) {
