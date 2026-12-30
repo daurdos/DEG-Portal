@@ -300,7 +300,9 @@ public static class CertificateEndpoints
             if (c is null) return Results.NotFound();
             if (c.UserId != me.Id && !(me.IsManager() && ctx.User.ViaEds())) return Results.NotFound();
             if (c.Status != CertificateStatus.Valid) return AuthEndpoints.Bad("PDF доступен только для действительного сертификата");
-            var pdf = CertificatePdf.Generate(c, c.Signatures);
+            var course = c.CourseId is null ? null
+                : await db.Courses.Where(x => x.Id == c.CourseId).Select(x => new { x.PartnerLogo, x.TitleEn }).FirstOrDefaultAsync();
+            var pdf = CertificatePdf.Generate(c, c.Signatures, course?.PartnerLogo, course?.TitleEn);
             return Results.File(pdf, "application/pdf", $"{c.Number}.pdf");
         }).RequireAuthorization();
 

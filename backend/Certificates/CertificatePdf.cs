@@ -46,12 +46,29 @@ public static class CertificatePdf
             var path = Path.Combine("/usr/share/fonts/truetype/dejavu", f);
             if (File.Exists(path)) FontManager.RegisterFont(File.OpenRead(path));
         }
+        // Noto Serif встроен в сборку - для сертификатов совместных курсов
+        var asm = typeof(CertificatePdf).Assembly;
+        foreach (var f in new[] { "font.NotoSerif-Regular", "font.NotoSerif-Bold" })
+            using (var s = asm.GetManifestResourceStream(f)!) FontManager.RegisterFont(s);
         _initialized = true;
     }
 
-    public static byte[] Generate(Certificate c, IReadOnlyList<CertificateSignature> signatures)
+    /// <summary>Картинка логотипа, встроенная в сборку (Certificates/Logos/имя.png).</summary>
+    private static byte[]? Logo(string name)
+    {
+        using var s = typeof(CertificatePdf).Assembly.GetManifestResourceStream($"logo.{name}");
+        if (s is null) return null;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
+    /// <param name="partnerLogo">Логотип партнёра курса (Course.PartnerLogo). null - обычный сертификат DEG.</param>
+    public static byte[] Generate(Certificate c, IReadOnlyList<CertificateSignature> signatures,
+        string? partnerLogo = null, string? titleEn = null)
     {
         Init();
+        var partner = partnerLogo is null ? null : Logo(partnerLogo);
         var l = L.GetValueOrDefault(c.Language) ?? L["ru"];
         var url = $"https://portal.digitalexgroup.kz/verify/{c.Number}";
         var qr = new PngByteQRCode(new QRCodeGenerator().CreateQrCode(url, QRCodeGenerator.ECCLevel.M)).GetGraphic(10);
@@ -60,6 +77,10 @@ public static class CertificatePdf
 
         // Сначала преподаватели, затем директор
         var ordered = signatures.OrderBy(x => x.Role).ThenBy(x => x.SignedAt).ToList();
+
+        // Совместный курс на русском - двуязычный сертификат с рамкой и двумя логотипами
+        if (partner is not null && c.Language == "ru")
+            return PartnerCertificatePdf.Generate(c, ordered, Logo("deg")!, partner, titleEn, qr, issued);
 
         return Document.Create(doc =>
         {
@@ -78,9 +99,20 @@ public static class CertificatePdf
                     bars.RelativeItem();
                 });
 
-                // Шапка: логотип и номер
+                // Шапка: логотип и номер. Есть партнёр - DEG слева, номер по центру, партнёр справа
                 page.Header().PaddingTop(30).PaddingLeft(64).PaddingRight(46).Row(head =>
                 {
+                    if (partner is not null)
+                    {
+                        head.RelativeItem().Height(68).AlignLeft().Image(Logo("deg")!).FitArea();
+                        head.RelativeItem().AlignMiddle().Column(num =>
+                        {
+                            num.Item().AlignCenter().Text($"№ {c.Number}").FontSize(10).FontColor(Muted);
+                            num.Item().AlignCenter().Text($"{l.IssueDate}: {issued}").FontSize(10).FontColor(Muted);
+                        });
+                        head.RelativeItem().Height(68).AlignRight().Image(partner).FitArea();
+                        return;
+                    }
                     head.RelativeItem().Column(logo =>
                     {
                         logo.Item().Text("DEG").FontFamily(Serif).FontSize(30).FontColor(Violet);

@@ -13,6 +13,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Data/Sql/*.sql" />
+    <EmbeddedResource Include="Certificates/Logos/*.png" LogicalName="logo.%(Filename)" />
+    <EmbeddedResource Include="Certificates/Fonts/*.ttf" LogicalName="font.%(Filename)" />
   </ItemGroup>
 
   <ItemGroup>

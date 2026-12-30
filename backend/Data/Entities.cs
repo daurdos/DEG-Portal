@@ -78,6 +78,10 @@ public class Course
     public string Schedule { get; set; } = "";
     public bool IsPublished { get; set; }
     public bool EnrollmentOpen { get; set; }
+    /// <summary>Логотип партнёра на сертификатах курса: имя файла из Certificates/Logos (например, ruse). null - только DEG.</summary>
+    public string? PartnerLogo { get; set; }
+    /// <summary>Название на английском - для двуязычного сертификата совместного курса.</summary>
+    public string? TitleEn { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public List<CourseTeacher> Teachers { get; set; } = [];
