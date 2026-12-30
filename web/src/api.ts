@@ -15,6 +15,8 @@ export type Me = {
   teacherStatus: TeacherStatus;
   mustChangePassword: boolean;
   viaEds: boolean;
+  /** Доступ к админке: по ЭЦП, у суперадмина - и по паролю */
+  canManage: boolean;
 };
 
 export class ApiError extends Error {

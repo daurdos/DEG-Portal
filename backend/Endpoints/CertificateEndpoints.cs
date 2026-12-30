@@ -298,7 +298,7 @@ public static class CertificateEndpoints
             if (me is null) return Results.Unauthorized();
             var c = await db.Certificates.AsNoTracking().Include(x => x.Signatures).FirstOrDefaultAsync(x => x.Id == id);
             if (c is null) return Results.NotFound();
-            if (c.UserId != me.Id && !(me.IsManager() && ctx.User.ViaEds())) return Results.NotFound();
+            if (c.UserId != me.Id && !me.CanManage(ctx.User.ViaEds())) return Results.NotFound();
             if (c.Status != CertificateStatus.Valid) return AuthEndpoints.Bad("PDF доступен только для действительного сертификата");
             var course = c.CourseId is null ? null
                 : await db.Courses.Where(x => x.Id == c.CourseId).Select(x => new { x.PartnerLogo, x.TitleEn }).FirstOrDefaultAsync();
@@ -346,7 +346,7 @@ public static class CertificateEndpoints
                 var db = http.RequestServices.GetRequiredService<AppDbContext>();
                 var user = await http.CurrentUserAsync(db);
                 if (user is null) return Results.Unauthorized();
-                if (!user.IsManager() || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
+                if (!user.CanManage(http.User.ViaEds())) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
                 http.Items["admin"] = user;
                 return await next(ctx);
             });

@@ -14,7 +14,7 @@ public static class AdminEndpoints
 
     public static void MapAdmin(this WebApplication app)
     {
-        // Админка: админ или генеральный директор, только после входа по ЭЦП
+        // Админка: админ или генеральный директор после входа по ЭЦП; суперадмин - и по паролю
         var g = app.MapGroup("/api/admin").RequireAuthorization()
             .AddEndpointFilter(async (ctx, next) =>
             {
@@ -22,7 +22,7 @@ public static class AdminEndpoints
                 var db = http.RequestServices.GetRequiredService<AppDbContext>();
                 var user = await http.CurrentUserAsync(db);
                 if (user is null) return Results.Unauthorized();
-                if (!user.IsManager() || !http.User.ViaEds()) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
+                if (!user.CanManage(http.User.ViaEds())) return Results.Json(new { error = "Нет доступа" }, statusCode: 403);
                 http.Items["admin"] = user;
                 return await next(ctx);
             });
@@ -109,6 +109,9 @@ public static class AdminEndpoints
             var user = await db.Users.FindAsync(id);
             if (user is null) return Results.NotFound();
             if (user.Email is null) return AuthEndpoints.Bad("У пользователя нет входа по почте");
+            // Иначе обычный админ мог бы сбросить пароль суперадмину и войти под ним
+            if (user.IsManager() && !admin.IsSuperAdmin())
+                return Results.Json(new { error = "Сбросить пароль администратору может только суперадмин" }, statusCode: 403);
 
             var temp = TempPassword();
             user.PasswordHash = AuthEndpoints.PasswordHasher.HashPassword(user, temp);

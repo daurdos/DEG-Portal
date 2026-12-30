@@ -16,7 +16,7 @@ import { Link, navigate } from "../router";
 
 function useIsAdmin() {
   const { me } = useAuth();
-  return !!me?.isManager && me.viaEds;
+  return !!me?.canManage;
 }
 
 const NoAccess = () => (

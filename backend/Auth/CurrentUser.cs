@@ -51,6 +51,12 @@ public static class AuthHelpers
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Contains(u.Iin);
 
+    /// <summary>
+    /// Доступ к админке. Админ и директор - только после входа по ЭЦП,
+    /// суперадмин - ещё и по почте с паролем. Подписание сертификатов - всегда только по ЭЦП.
+    /// </summary>
+    public static bool CanManage(this User u, bool viaEds) => u.IsManager() && (viaEds || u.IsSuperAdmin());
+
     public static object ToDto(this User u, bool viaEds) => new
     {
         u.Id,
@@ -63,6 +69,7 @@ public static class AuthHelpers
         u.IsAdmin,
         isSuperAdmin = u.IsSuperAdmin(),
         isManager = u.IsManager(),
+        canManage = u.CanManage(viaEds),
         u.IsDirector,
         teacherStatus = u.TeacherStatus.ToString(),
         u.MustChangePassword,

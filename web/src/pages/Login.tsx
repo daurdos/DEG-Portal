@@ -13,7 +13,7 @@ export default function Login() {
       <h1>Вход</h1>
       <div className="tabs">
         <button className={tab === "password" ? "tab active" : "tab"} onClick={() => setTab("password")}>
-          Слушатель
+          Почта и пароль
         </button>
         <button className={tab === "eds" ? "tab active" : "tab"} onClick={() => setTab("eds")}>
           Сотрудник (ЭЦП)
